@@ -1,0 +1,22 @@
+import { cn } from '@/lib/utils';
+
+type AuthCardProps = {
+  children: React.ReactNode;
+  className?: string;
+};
+
+export function AuthCard({
+  children,
+  className,
+}: AuthCardProps) {
+  return (
+    <div
+      className={cn(
+        'rounded-[2rem] border border-white/5 bg-surface p-8 shadow-2xl',
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
