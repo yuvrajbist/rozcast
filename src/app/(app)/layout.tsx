@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 
 import { createClient } from '@/lib/supabase/server';
 
+import { AppShell } from '@/components/layout/app-shell';
+
 export default async function AppLayout({
   children,
 }: {
@@ -17,9 +19,5 @@ export default async function AppLayout({
     redirect('/login');
   }
 
-  return (
-    <main className="min-h-screen bg-background">
-      {children}
-    </main>
-  );
+  return <AppShell>{children}</AppShell>;
 }

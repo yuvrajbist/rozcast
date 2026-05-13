@@ -1,0 +1,48 @@
+import { Clock3, Play } from 'lucide-react';
+
+type BriefingCardProps = {
+  title: string;
+  category: string;
+  duration: string;
+};
+
+export function BriefingCard({
+  title,
+  category,
+  duration,
+}: BriefingCardProps) {
+  return (
+    <div className="overflow-hidden rounded-[2rem] border border-white/5 bg-surface">
+      {/* Thumbnail */}
+      <div className="relative h-40 bg-card">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-premium/10" />
+
+        <button className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary">
+          <Play
+            className="ml-0.5 h-5 w-5 text-black"
+            fill="currentColor"
+          />
+        </button>
+      </div>
+
+      {/* Content */}
+      <div className="space-y-4 p-5">
+        <div className="space-y-2">
+          <div className="inline-flex rounded-full border border-white/5 bg-background px-3 py-1 text-xs text-muted-foreground">
+            {category}
+          </div>
+
+          <h3 className="line-clamp-2 text-lg font-medium text-foreground">
+            {title}
+          </h3>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Clock3 className="h-3.5 w-3.5" />
+
+          <span>{duration}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
