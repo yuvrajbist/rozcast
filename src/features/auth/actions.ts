@@ -39,7 +39,7 @@ export async function signUp(formData: FormData) {
     throw new Error(error.message);
   }
 
-  redirect('/dashboard');
+  redirect('/onboarding');
 }
 
 export async function signOut() {

@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
 
 import { createClient } from '@/lib/supabase/server';
-
 import { AppShell } from '@/components/layout/app-shell';
+import { getProfile } from '@/features/auth/get-profile';
 
 export default async function AppLayout({
   children,
@@ -18,6 +18,12 @@ export default async function AppLayout({
   if (!user) {
     redirect('/login');
   }
+	
+	const profile = await getProfile();
+
+	if (!profile?.onboarding_completed) {
+		redirect('/onboarding');
+	}
 
   return <AppShell>{children}</AppShell>;
 }

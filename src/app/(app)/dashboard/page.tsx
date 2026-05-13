@@ -6,14 +6,17 @@ import { TopicCard } from '@/components/topics/topic-card';
 
 import { BriefingCard } from '@/components/briefings/briefing-card';
 
-const topics = [
-  'India',
-  'Technology',
-  'Business',
-  'Sports',
-];
+import { getProfile } from '@/features/auth/get-profile';
 
-export default function DashboardPage() {
+
+export default async function DashboardPage() {
+  const profile = await getProfile();
+
+	const topics: string[] =
+		profile.preferred_topics.length > 0
+			? profile.preferred_topics
+			: ['Technology', 'Business'];
+
   return (
     <AppContainer className="space-y-10 py-8">
       {/* Greeting */}
@@ -27,8 +30,8 @@ export default function DashboardPage() {
         </h1>
 
         <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-          Your personalized AI-generated morning
-          briefing is ready.
+					Your {profile.preferred_duration} personalized{' '}
+					{profile.preferred_language} briefing is ready.
         </p>
       </section>
 
