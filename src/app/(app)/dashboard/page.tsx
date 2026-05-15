@@ -8,6 +8,8 @@ import { BriefingCard } from '@/components/briefings/briefing-card';
 
 import { getProfile } from '@/features/auth/get-profile';
 
+import { mockBriefings } from '@/constants/mock-briefings';
+
 
 export default async function DashboardPage() {
   const profile = await getProfile();
@@ -42,11 +44,7 @@ export default async function DashboardPage() {
           action="See all"
         />
 
-        <BriefingCard
-          title="Apple's new AI strategy and OpenAI competition"
-          category="Technology"
-          duration="10 min"
-        />
+        <BriefingCard {...mockBriefings[0]} />
       </section>
 
       {/* Topics */}

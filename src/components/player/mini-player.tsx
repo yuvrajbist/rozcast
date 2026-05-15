@@ -1,40 +1,103 @@
-import { Play } from 'lucide-react';
+'use client';
+
+import Link from 'next/link';
+
+import {
+  Pause,
+  Play,
+} from 'lucide-react';
+
+import { useAudioStore } from '@/stores/audio-store';
 
 export function MiniPlayer() {
+  const {
+    currentTrack,
+    isPlaying,
+    togglePlay,
+    currentTime,
+    duration,
+  } = useAudioStore();
+
+  if (!currentTrack) {
+    return null;
+  }
+
+  const progress =
+    duration > 0
+      ? (currentTime / duration) * 100
+      : 0;
+
   return (
     <div className="fixed bottom-20 left-0 right-0 z-40">
       <div className="mx-auto max-w-md px-4">
-        <div className="overflow-hidden rounded-3xl border border-white/5 bg-surface shadow-2xl">
-          {/* Progress */}
-          <div className="h-1 bg-white/5">
-            <div className="h-full w-1/3 bg-primary" />
-          </div>
-
-          <div className="flex items-center gap-4 p-4">
-            {/* Thumbnail */}
-            <div className="h-14 w-14 rounded-2xl bg-card" />
-
-            {/* Content */}
-            <div className="min-w-0 flex-1">
-              <h3 className="truncate text-sm font-medium text-foreground">
-                Morning Technology Briefing
-              </h3>
-
-              <p className="text-xs text-muted-foreground">
-                2:14 / 10:00
-              </p>
+        <Link href="/player">
+          <div className="overflow-hidden rounded-3xl border border-white/5 bg-surface shadow-2xl">
+            {/* Progress */}
+            <div className="h-1 bg-white/5">
+              <div
+                className="h-full bg-primary"
+                style={{
+                  width: `${progress}%`,
+                }}
+              />
             </div>
 
-            {/* Play */}
-            <button className="flex h-11 w-11 items-center justify-center rounded-full bg-primary">
-              <Play
-                className="ml-0.5 h-5 w-5 text-black"
-                fill="currentColor"
-              />
-            </button>
+            <div className="flex items-center gap-4 p-4">
+              <div className="h-14 w-14 rounded-2xl bg-card" />
+
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-medium text-foreground">
+                  {currentTrack.title}
+                </h3>
+
+                <p className="text-xs text-muted-foreground">
+                  {formatTime(currentTime)} /{' '}
+                  {formatTime(duration)}
+                </p>
+              </div>
+
+              <button
+                onClick={(event) => {
+                  event.preventDefault();
+
+                  togglePlay();
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-primary"
+              >
+                {isPlaying ? (
+                  <Pause
+                    className="h-5 w-5 text-black"
+                    fill="currentColor"
+                  />
+                ) : (
+                  <Play
+                    className="ml-0.5 h-5 w-5 text-black"
+                    fill="currentColor"
+                  />
+                )}
+              </button>
+            </div>
           </div>
-        </div>
+        </Link>
       </div>
     </div>
   );
+}
+
+function formatTime(
+  seconds: number
+) {
+  if (!seconds) return '0:00';
+
+  const mins = Math.floor(
+    seconds / 60
+  );
+
+  const secs = Math.floor(
+    seconds % 60
+  );
+
+  return `${mins}:${secs
+    .toString()
+    .padStart(2, '0')}`;
 }

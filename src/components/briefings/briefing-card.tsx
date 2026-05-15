@@ -1,23 +1,50 @@
+'use client';
+
 import { Clock3, Play } from 'lucide-react';
 
-type BriefingCardProps = {
-  title: string;
-  category: string;
-  duration: string;
-};
+import { useRouter } from 'next/navigation';
+
+import { useAudioStore } from '@/stores/audio-store';
+
+import { BriefingAudio } from '@/types/audio';
+
+type BriefingCardProps =
+  BriefingAudio;
 
 export function BriefingCard({
+  id,
+  audioUrl,
   title,
   category,
   duration,
 }: BriefingCardProps) {
+  const router = useRouter();
+
+  const setTrack =
+    useAudioStore(
+      (state) => state.setTrack
+    );
+
   return (
     <div className="overflow-hidden rounded-[2rem] border border-white/5 bg-surface">
       {/* Thumbnail */}
       <div className="relative h-40 bg-card">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-premium/10" />
 
-        <button className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary">
+        <button
+          onClick={() => {
+            setTrack({
+              id,
+              title,
+              category,
+              duration,
+              audioUrl,
+            });
+
+            router.push('/player');
+          }}
+          className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary"
+        >
           <Play
             className="ml-0.5 h-5 w-5 text-black"
             fill="currentColor"
