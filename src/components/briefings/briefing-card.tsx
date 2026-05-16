@@ -67,7 +67,7 @@ export function BriefingCard({
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Clock3 className="h-3.5 w-3.5" />
 
-          <span>{duration}</span>
+          <span>{Math.floor(duration / 60)} min</span>
         </div>
       </div>
     </div>

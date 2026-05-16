@@ -10,6 +10,8 @@ import { getProfile } from '@/features/auth/get-profile';
 
 import { mockBriefings } from '@/constants/mock-briefings';
 
+import { inngest } from '@/inngest/client';
+
 
 export default async function DashboardPage() {
   const profile = await getProfile();
