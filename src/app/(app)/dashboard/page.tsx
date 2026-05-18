@@ -12,6 +12,8 @@ import { mockBriefings } from '@/constants/mock-briefings';
 
 import { inngest } from '@/inngest/client';
 
+import { GenerateBriefingButton } from '@/components/briefings/generate-briefing-button';
+
 
 export default async function DashboardPage() {
   const profile = await getProfile();
@@ -38,6 +40,8 @@ export default async function DashboardPage() {
 					{profile.preferred_language} briefing is ready.
         </p>
       </section>
+
+      <GenerateBriefingButton />
 
       {/* Continue Listening */}
       <section className="space-y-5">

@@ -9,6 +9,6 @@ export const { GET, POST, PUT } =
     client: inngest,
 
     functions: [
-      generateBriefing,
+      generateBriefing
     ],
   });
