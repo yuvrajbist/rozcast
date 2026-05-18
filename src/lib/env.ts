@@ -6,6 +6,7 @@ const envSchema = z.object({
   GNEWS_API_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   OPENAI_API_KEY: z.string().min(1),
+  ELEVENLABS_API_KEY:z.string().min(1),
 });
 
 export const env = envSchema.parse({
@@ -23,4 +24,7 @@ export const env = envSchema.parse({
 
   OPENAI_API_KEY:
     process.env.OPENAI_API_KEY,
+  
+  ELEVENLABS_API_KEY:
+    process.env.ELEVENLABS_API_KEY,
 });

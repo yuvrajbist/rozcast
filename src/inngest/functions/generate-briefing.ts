@@ -8,6 +8,12 @@ import { saveBriefing } from '@/lib/briefings/save-briefing';
 
 import { generateBriefingScript } from '@/lib/ai/generate-briefing-script';
 
+import { generateAudio } from '@/lib/audio/generate-audio';
+
+import { uploadAudio } from '@/lib/storage/upload-audio';
+
+import { deleteTempAudio } from '@/lib/audio/delete-temp-audio';
+
 type NewsArticle = {
   title: string;
 
@@ -20,6 +26,8 @@ type NewsArticle = {
   publishedAt?: string;
 
   summary?: string;
+
+  audioUrl?: string;
 };
 
 export const generateBriefing =
@@ -115,6 +123,47 @@ export const generateBriefing =
         );
 
       console.log(script);  // Debug log to verify script generation
+
+      /**
+       * STEP 4
+       * Generate audio
+       */
+      const tempAudioPath =
+        await step.run(
+          'generate-audio',
+          async () => {
+            return generateAudio(
+              script
+            );
+          }
+        );
+
+      /**
+       * STEP 5
+       * Upload audio
+       */
+      const audioUrl =
+        await step.run(
+          'upload-audio',
+          async () => {
+            return uploadAudio(
+              tempAudioPath
+            );
+          }
+        );
+
+      /**
+       * STEP 6
+       * Cleanup temp audio
+       */
+      await step.run(
+        'cleanup-audio',
+        async () => {
+          await deleteTempAudio(
+            tempAudioPath
+          );
+        }
+      );
       /**
        * STEP 4
        * Save briefing
@@ -139,6 +188,8 @@ export const generateBriefing =
               language,
 
               topics,
+
+              audioUrl,
 
               articles:
                 summarizedArticles.map(

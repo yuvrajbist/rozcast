@@ -9,6 +9,8 @@ type SaveBriefingInput = {
 
   script: string;
 
+  audioUrl?: string;
+
   duration: number;
 
   language: string;
@@ -31,6 +33,7 @@ export async function saveBriefing({
   title,
   summary,
   script,
+  audioUrl,
   duration,
   language,
   topics,
@@ -50,6 +53,8 @@ export async function saveBriefing({
 
       script,
 
+      audio_url: audioUrl,
+
       duration,
 
       language,
@@ -59,10 +64,15 @@ export async function saveBriefing({
     .select()
     .single();
 
+  console.log(JSON.stringify(error, null, 2));
+  
   if (error) {
     throw error;
   }
 
+  /**
+   * Save related articles
+   */
   if (articles.length > 0) {
     const {
       error: articlesError,
