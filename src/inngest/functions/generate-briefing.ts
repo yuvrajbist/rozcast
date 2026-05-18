@@ -6,6 +6,8 @@ import { deduplicateArticles } from '@/lib/news/deduplicate-articles';
 
 import { saveBriefing } from '@/lib/briefings/save-briefing';
 
+import { generateBriefingScript } from '@/lib/ai/generate-briefing-script';
+
 type NewsArticle = {
   title: string;
 
@@ -74,10 +76,9 @@ export const generateBriefing =
               (article) => ({
                 ...article,
 
-                summary: `
-Summary for:
-${article.title}
-                `.trim(),
+                summary:
+                  article.description ??
+                  article.title,
               })
             );
           }
@@ -91,31 +92,29 @@ ${article.title}
         await step.run(
           'generate-script',
           async () => {
-            const headlines =
-              summarizedArticles
-                .map(
-                  (
-                    article,
-                    index
-                  ) =>
-                    `${index + 1}. ${
-                      article.title
-                    }`
-                )
-                .join('\n');
+            return generateBriefingScript({
+              language,
 
-            return `
-Good morning.
+              duration:
+                event.data.duration,
 
-Here are your top updates for today.
+              topics,
 
-${headlines}
+              articles:
+                summarizedArticles.map(
+                  (article) => ({
+                    title:
+                      article.title,
 
-That's your daily Rozcast briefing.
-            `.trim();
+                    summary:
+                      article.summary,
+                  })
+                ),
+            });
           }
         );
 
+      console.log(script);  // Debug log to verify script generation
       /**
        * STEP 4
        * Save briefing
