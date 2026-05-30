@@ -124,46 +124,25 @@ export const generateBriefing =
 
       console.log(script);  // Debug log to verify script generation
 
-      /**
-       * STEP 4
-       * Generate audio
-       */
-      const tempAudioPath =
+      const audioUrl =
         await step.run(
           'generate-audio',
           async () => {
-            return generateAudio(
-              script
-            );
-          }
-        );
+            const audioStream =
+              await generateAudio(
+                script
+              );
 
-      /**
-       * STEP 5
-       * Upload audio
-       */
-      const audioUrl =
-        await step.run(
-          'upload-audio',
-          async () => {
+            const audioBlob =
+              await new Response(
+                audioStream
+              ).blob();
+
             return uploadAudio(
-              tempAudioPath
+              audioBlob
             );
           }
         );
-
-      /**
-       * STEP 6
-       * Cleanup temp audio
-       */
-      await step.run(
-        'cleanup-audio',
-        async () => {
-          await deleteTempAudio(
-            tempAudioPath
-          );
-        }
-      );
       /**
        * STEP 4
        * Save briefing

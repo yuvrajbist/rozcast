@@ -1,31 +1,19 @@
-import { readFile } from 'fs/promises';
-
-import path from 'path';
-
 import { randomUUID } from 'crypto';
 
 import { adminClient } from '@/lib/supabase/admin';
 
 export async function uploadAudio(
-  filePath: string
+  audio: Blob
 ) {
-  const supabase =
-    adminClient;
-
-  const fileBuffer =
-    await readFile(
-      path.resolve(filePath)
-    );
-
   const fileName =
-    `${randomUUID()}.mp3`;
+    `briefings/${randomUUID()}.mp3`;
 
   const { error } =
-    await supabase.storage
+    await adminClient.storage
       .from('briefings')
       .upload(
         fileName,
-        fileBuffer,
+        audio,
         {
           contentType:
             'audio/mpeg',
@@ -38,9 +26,12 @@ export async function uploadAudio(
 
   const {
     data: publicUrlData,
-  } = supabase.storage
-    .from('briefings')
-    .getPublicUrl(fileName);
+  } =
+    adminClient.storage
+      .from('briefings')
+      .getPublicUrl(
+        fileName
+      );
 
   return publicUrlData.publicUrl;
 }
