@@ -123,7 +123,10 @@ export const generateBriefing =
         );
 
       console.log(script);  // Debug log to verify script generation
-
+      /**
+       * STEP 4
+       * Generate audio and upload
+       */
       const audioUrl =
         await step.run(
           'generate-audio',
@@ -144,7 +147,7 @@ export const generateBriefing =
           }
         );
       /**
-       * STEP 4
+       * STEP 5
        * Save briefing
        */
       const briefing =

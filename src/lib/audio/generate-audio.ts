@@ -12,6 +12,7 @@ export async function generateAudio(
     await elevenlabs.textToDialogue.convert(
       {
         inputs,
+        modelId: 'eleven_v3',
       }
     );
 
