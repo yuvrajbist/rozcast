@@ -4,9 +4,7 @@ import { inngest } from '@/inngest/client';
 
 import { getProfile } from '@/features/auth/get-profile';
 
-export async function generateBriefing(
-  _formData: FormData
-): Promise<void> {
+export async function generateBriefing(): Promise<void> {
   const profile =
     await getProfile();
 

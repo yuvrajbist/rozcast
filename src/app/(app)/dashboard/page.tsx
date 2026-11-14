@@ -10,8 +10,6 @@ import { getProfile } from '@/features/auth/get-profile';
 
 import { mockBriefings } from '@/constants/mock-briefings';
 
-import { inngest } from '@/inngest/client';
-
 import { GenerateBriefingButton } from '@/components/briefings/generate-briefing-button';
 
 

@@ -1,9 +1,9 @@
 import OpenAI from 'openai';
 
-import { env } from '@/lib/env';
+import { serverEnv } from '@/lib/env/server';
 
 export const openai =
   new OpenAI({
     apiKey:
-      env.OPENAI_API_KEY,
+      serverEnv.OPENAI_API_KEY,
   });

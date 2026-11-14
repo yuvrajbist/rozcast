@@ -60,6 +60,11 @@ export async function saveBriefing({
       language,
 
       topics,
+
+      status: 'ready',
+
+      generated_at:
+        new Date().toISOString(),
     })
     .select()
     .single();

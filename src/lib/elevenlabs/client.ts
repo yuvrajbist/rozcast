@@ -1,9 +1,9 @@
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
 
-import { env } from '@/lib/env';
+import { serverEnv } from '@/lib/env/server';
 
 export const elevenlabs =
   new ElevenLabsClient({
     apiKey:
-      env.ELEVENLABS_API_KEY,
+      serverEnv.ELEVENLABS_API_KEY,
   });

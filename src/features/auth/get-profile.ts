@@ -13,11 +13,17 @@ export async function getProfile() {
     redirect('/login');
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', user.id)
     .single();
+
+  if (error || !profile) {
+    throw new Error(
+      error?.message ?? 'Profile not found for authenticated user.'
+    );
+  }
 
   return profile;
 }

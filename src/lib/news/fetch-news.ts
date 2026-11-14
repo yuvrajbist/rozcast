@@ -1,4 +1,4 @@
-import { env } from '@/lib/env';
+import { serverEnv } from '@/lib/env/server';
 
 type GNewsResponse = {
   articles: {
@@ -26,7 +26,7 @@ export async function fetchNews(
     `https://gnews.io/api/v4/search?q=${encodeURIComponent(
       query
     )}&lang=en&max=10&apikey=${
-      env.GNEWS_API_KEY
+      serverEnv.GNEWS_API_KEY
     }`;
 
   const response =
