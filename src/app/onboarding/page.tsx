@@ -7,28 +7,14 @@ import { Button } from '@/components/ui/button';
 import { redirect } from 'next/navigation';
 
 import { getProfile } from '@/features/auth/get-profile';
+import {
+  DAILY_CATALOGUE_TOPICS,
+  FREE_CATALOGUE_DURATION,
+  FREE_CATALOGUE_LANGUAGES,
+} from '@/constants/catalogue';
 
-const languages = [
-  'English',
-  'Hindi',
-  'Hinglish',
-];
-
-const durations = [
-  '5 min',
-  '10 min',
-  '30 min',
-];
-
-const topics = [
-  'India',
-  'Business',
-  'Technology',
-  'Sports',
-  'World',
-  'Entertainment',
-  'Science',
-];
+const languages = FREE_CATALOGUE_LANGUAGES;
+const topics = DAILY_CATALOGUE_TOPICS;
 
 export default async function OnboardingPage() {
 	const profile = await getProfile();
@@ -90,35 +76,11 @@ export default async function OnboardingPage() {
             </div>
           </section>
 
-          {/* Duration */}
-          <section className="space-y-5">
-            <h2 className="text-lg font-medium text-foreground">
-              Preferred duration
-            </h2>
-
-            <div className="grid grid-cols-3 gap-3">
-              {durations.map((duration) => (
-                <label
-                  key={duration}
-                  className="flex cursor-pointer items-center justify-center rounded-3xl border border-white/5 bg-surface p-5"
-                >
-                  <input
-                    type="radio"
-                    name="duration"
-                    value={duration}
-                    defaultChecked={
-                      duration === '10 min'
-                    }
-                      className="mr-2"
-                  />
-
-                  <span className="text-sm text-foreground">
-                    {duration}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </section>
+          <input
+            type="hidden"
+            name="duration"
+            value={FREE_CATALOGUE_DURATION}
+          />
 
           {/* Topics */}
           <section className="space-y-5">

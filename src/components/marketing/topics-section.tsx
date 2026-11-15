@@ -1,16 +1,9 @@
 import { MarketingContainer } from '@/components/layout/marketing-container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
+import { DAILY_CATALOGUE_TOPICS } from '@/constants/catalogue';
 
-const topics = [
-  'India',
-  'Business',
-  'Technology',
-  'Sports',
-  'World',
-  'Entertainment',
-  'Science',
-];
+const topics = DAILY_CATALOGUE_TOPICS;
 
 export function TopicsSection() {
   return (

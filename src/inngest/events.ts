@@ -1,13 +1,19 @@
-export type GenerateBriefingEvent = {
-  name: 'briefing/generate';
+import { eventType, staticSchema } from 'inngest';
 
-  data: {
-    userId: string;
+export type GenerateBriefingEventData = {
+  briefingId: string;
 
-    topics: string[];
+  cacheKey: string;
 
-    language: string;
+  topics: string[];
 
-    duration: string;
-  };
+  language: string;
+
+  duration: string;
+
+  durationSeconds: number;
 };
+
+export const generateBriefingEvent = eventType('briefing/generate', {
+  schema: staticSchema<GenerateBriefingEventData>(),
+});

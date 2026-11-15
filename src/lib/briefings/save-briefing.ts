@@ -1,7 +1,9 @@
 import { adminClient } from '@/lib/supabase/admin';
 
 type SaveBriefingInput = {
-  userId: string;
+  briefingId: string;
+
+  cacheKey: string;
 
   title: string;
 
@@ -29,7 +31,8 @@ type SaveBriefingInput = {
 };
 
 export async function saveBriefing({
-  userId,
+  briefingId,
+  cacheKey,
   title,
   summary,
   script,
@@ -39,45 +42,15 @@ export async function saveBriefing({
   topics,
   articles,
 }: SaveBriefingInput) {
-  const {
-    data: briefing,
-    error,
-  } = await adminClient
-    .from('briefings')
-    .insert({
-      user_id: userId,
+  const { error: deleteArticlesError } = await adminClient
+    .from('articles')
+    .delete()
+    .eq('briefing_id', briefingId);
 
-      title,
-
-      summary,
-
-      script,
-
-      audio_url: audioUrl,
-
-      duration,
-
-      language,
-
-      topics,
-
-      status: 'ready',
-
-      generated_at:
-        new Date().toISOString(),
-    })
-    .select()
-    .single();
-
-  console.log(JSON.stringify(error, null, 2));
-  
-  if (error) {
-    throw error;
+  if (deleteArticlesError) {
+    throw deleteArticlesError;
   }
 
-  /**
-   * Save related articles
-   */
   if (articles.length > 0) {
     const {
       error: articlesError,
@@ -87,7 +60,7 @@ export async function saveBriefing({
         articles.map(
           (article) => ({
             briefing_id:
-              briefing.id,
+              briefingId,
 
             title:
               article.title,
@@ -107,6 +80,29 @@ export async function saveBriefing({
     if (articlesError) {
       throw articlesError;
     }
+  }
+
+  const { data: briefing, error } = await adminClient
+    .from('briefings')
+    .update({
+      title,
+      summary,
+      script,
+      audio_url: audioUrl,
+      duration,
+      language,
+      topics,
+      status: 'ready',
+      error_message: null,
+      generated_at: new Date().toISOString(),
+    })
+    .eq('id', briefingId)
+    .eq('cache_key', cacheKey)
+    .select()
+    .single();
+
+  if (error) {
+    throw error;
   }
 
   return briefing;

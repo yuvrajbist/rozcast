@@ -1,16 +1,10 @@
+import { DAILY_CATALOGUE_TOPICS } from '@/constants/catalogue';
+
 export const siteConfig = {
   name: 'Rozcast',
   description: 'Your morning news, as a podcast.',
 
-  topics: [
-    'India',
-    'Business',
-    'Technology',
-    'Sports',
-    'World',
-    'Entertainment',
-    'Science',
-  ],
+  topics: DAILY_CATALOGUE_TOPICS,
 
   languages: ['English', 'Hindi', 'Hinglish'],
 

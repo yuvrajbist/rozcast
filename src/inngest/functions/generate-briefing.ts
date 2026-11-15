@@ -1,4 +1,5 @@
 import { inngest } from '@/inngest/client';
+import { generateBriefingEvent } from '@/inngest/events';
 
 import { fetchNews } from '@/lib/news/fetch-news';
 
@@ -11,6 +12,8 @@ import { generateBriefingScript } from '@/lib/ai/generate-briefing-script';
 import { generateAudio } from '@/lib/audio/generate-audio';
 
 import { uploadAudio } from '@/lib/storage/upload-audio';
+import { buildBriefingAudioPath } from '@/lib/briefings/cache-key';
+import { adminClient } from '@/lib/supabase/admin';
 
 type NewsArticle = {
   title: string;
@@ -33,19 +36,55 @@ export const generateBriefing =
     {
       id: 'generate-briefing',
 
-      triggers: [
-        {
-          event: 'briefing/generate',
-        },
-      ],
+      singleton: {
+        key: 'event.data.cacheKey',
+        mode: 'skip',
+      },
+
+      retries: 3,
+
+      onFailure: async ({ event }) => {
+        const originalEvent = event.data.event;
+        const message = event.data.error.message;
+
+        const { error } = await adminClient
+          .from('briefings')
+          .update({
+            status: 'failed',
+            error_message: message,
+          })
+          .eq('id', originalEvent.data.briefingId);
+
+        if (error) {
+          throw error;
+        }
+      },
+
+      triggers: [generateBriefingEvent],
     },
 
     async ({ event, step }) => {
       const {
-        userId,
+        briefingId,
+        cacheKey,
         topics,
         language,
       } = event.data;
+
+      await step.run('mark-generating', async () => {
+        const { error: briefingError } = await adminClient
+          .from('briefings')
+          .update({
+            status: 'generating',
+            error_message: null,
+          })
+          .eq('id', briefingId);
+
+        if (briefingError) {
+          throw briefingError;
+        }
+
+      });
 
       /**
        * STEP 1
@@ -120,7 +159,6 @@ export const generateBriefing =
           }
         );
 
-      console.log(script);  // Debug log to verify script generation
       /**
        * STEP 4
        * Generate audio and upload
@@ -140,7 +178,8 @@ export const generateBriefing =
               ).blob();
 
             return uploadAudio(
-              audioBlob
+              audioBlob,
+              buildBriefingAudioPath(cacheKey)
             );
           }
         );
@@ -153,7 +192,9 @@ export const generateBriefing =
           'save-briefing',
           async () => {
             return saveBriefing({
-              userId,
+              briefingId,
+
+              cacheKey,
 
               title:
                 'Your Daily Briefing',
@@ -163,7 +204,8 @@ export const generateBriefing =
 
               script,
 
-              duration: 600,
+              duration:
+                event.data.durationSeconds,
 
               language,
 

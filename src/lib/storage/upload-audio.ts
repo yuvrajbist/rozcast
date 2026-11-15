@@ -1,13 +1,9 @@
-import { randomUUID } from 'crypto';
-
 import { adminClient } from '@/lib/supabase/admin';
 
 export async function uploadAudio(
-  audio: Blob
+  audio: Blob,
+  fileName: string
 ) {
-  const fileName =
-    `briefings/${randomUUID()}.mp3`;
-
   const { error } =
     await adminClient.storage
       .from('briefings')
@@ -17,6 +13,7 @@ export async function uploadAudio(
         {
           contentType:
             'audio/mpeg',
+          upsert: true,
         }
       );
 

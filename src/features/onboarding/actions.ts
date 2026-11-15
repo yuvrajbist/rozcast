@@ -1,8 +1,20 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 
 import { createClient } from '@/lib/supabase/server';
+import {
+  DAILY_CATALOGUE_TOPICS,
+  FREE_CATALOGUE_DURATION,
+  FREE_CATALOGUE_LANGUAGES,
+} from '@/constants/catalogue';
+
+const onboardingSchema = z.object({
+  language: z.enum(FREE_CATALOGUE_LANGUAGES),
+  duration: z.literal(FREE_CATALOGUE_DURATION),
+  topics: z.array(z.enum(DAILY_CATALOGUE_TOPICS)).min(1),
+});
 
 export async function completeOnboarding(
   formData: FormData
@@ -17,22 +29,18 @@ export async function completeOnboarding(
     redirect('/login');
   }
 
-  const preferredLanguage =
-    formData.get('language') as string;
-
-  const preferredDuration =
-    formData.get('duration') as string;
-
-  const preferredTopics = formData
-    .getAll('topics')
-    .map((topic) => String(topic));
+  const preferences = onboardingSchema.parse({
+    language: formData.get('language'),
+    duration: formData.get('duration'),
+    topics: formData.getAll('topics'),
+  });
 
   const { error } = await supabase
     .from('profiles')
     .update({
-      preferred_language: preferredLanguage,
-      preferred_duration: preferredDuration,
-      preferred_topics: preferredTopics,
+      preferred_language: preferences.language,
+      preferred_duration: preferences.duration,
+      preferred_topics: preferences.topics,
       onboarding_completed: true,
     })
     .eq('id', user.id);
