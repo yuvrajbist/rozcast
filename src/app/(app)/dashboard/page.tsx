@@ -1,113 +1,65 @@
+import { LockKeyhole } from 'lucide-react';
 import { AppContainer } from '@/components/layout/app-container';
-
 import { SectionHeader } from '@/components/app/section-header';
-
 import { TopicCard } from '@/components/topics/topic-card';
-
-import { BriefingCard } from '@/components/briefings/briefing-card';
-
 import { getProfile } from '@/features/auth/get-profile';
-
 import {
+  DAILY_CATALOGUE_TOPICS,
   FREE_CATALOGUE_DURATION_SECONDS,
   isFreeCatalogueLanguage,
-  normalizeCatalogueTopics,
 } from '@/constants/catalogue';
 import { getDailyCatalogue } from '@/lib/briefings/get-daily-catalogue';
 
-
 export default async function DashboardPage() {
   const profile = await getProfile();
-
-	const selectedTopics = normalizeCatalogueTopics(profile.preferred_topics);
-	const topics =
-		selectedTopics.length > 0
-			? selectedTopics
-			: normalizeCatalogueTopics(['Technology', 'Business']);
-	const language = isFreeCatalogueLanguage(profile.preferred_language)
-		? profile.preferred_language
-		: 'English';
-	const catalogue = await getDailyCatalogue({
-		topics,
-		language,
-		durationSeconds: FREE_CATALOGUE_DURATION_SECONDS,
-	});
-	const readyItems = catalogue.filter((item) => item.briefing?.audio_url);
-	const fallbackCount = readyItems.filter((item) => item.isFallback).length;
-
-	const currentDate = new Intl.DateTimeFormat('en-IN', {
-		timeZone: 'Asia/Kolkata',
-		weekday: 'long',
-		month: 'long',
-		day: 'numeric',
-	}).format(new Date());
+  const language = isFreeCatalogueLanguage(profile.preferred_language)
+    ? profile.preferred_language : 'English';
+  const catalogue = await getDailyCatalogue({
+    topics: DAILY_CATALOGUE_TOPICS,
+    language,
+    durationSeconds: FREE_CATALOGUE_DURATION_SECONDS,
+  });
+  const readyCount = catalogue.filter(({ briefing }) => briefing?.audio_url).length;
+  const isFree = profile.plan === 'free';
+  const currentDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', weekday: 'long', month: 'long', day: 'numeric',
+  }).format(new Date());
 
   return (
     <AppContainer className="space-y-10 py-8">
-      {/* Greeting */}
       <section className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          {currentDate}
-        </p>
-
-        <h1 className="font-heading text-5xl leading-none text-foreground">
-          Good morning.
-        </h1>
-
+        <p className="text-sm text-muted-foreground">{currentDate}</p>
+        <h1 className="font-heading text-5xl leading-none text-foreground">Your news, ready to listen.</h1>
         <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-          {readyItems.length > 0
-            ? `${readyItems.length} ${language} briefings are ready for you.`
-            : `Today's ${language} briefings are still being prepared.`}
+          {readyCount > 0
+            ? `${readyCount} ${language} topic edition${readyCount === 1 ? ' is' : 's are'} available below.`
+            : `Check Topics for available ${language} audio.`}
         </p>
       </section>
 
-      <section className="space-y-5">
-        <SectionHeader
-          title="Today’s catalogue"
-          action="See all"
-        />
-
-        {readyItems.length > 0 ? (
-          <div className="space-y-5">
-            {fallbackCount > 0 && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {fallbackCount} previous edition
-                {fallbackCount === 1 ? ' is' : 's are'} shown while today&apos;s
-                audio finishes processing.
-              </p>
-            )}
-
-            {readyItems.map(({ topic, briefing, isFallback }) => (
-              <BriefingCard
-                key={topic}
-                id={briefing!.id}
-                title={briefing!.title}
-                category={`${topic}${isFallback ? ' · Previous edition' : ''}`}
-                duration={briefing!.duration}
-                audioUrl={briefing!.audio_url!}
-              />
-            ))}
+      <section className="space-y-4">
+        <SectionHeader title="Daily Briefings" />
+        <div className="space-y-3 rounded-3xl border border-white/5 bg-surface p-6">
+          <div className="flex items-center gap-2 text-sm text-premium">
+            {isFree && <LockKeyhole aria-hidden="true" className="h-4 w-4" />}
+            <span>{isFree ? 'Locked · Premium feature' : 'Personalized daily briefing'}</span>
           </div>
-        ) : (
           <p className="text-sm text-muted-foreground">
-            No catalogue audio is available yet. Please check again shortly.
+            {isFree
+              ? 'Personalized daily briefings are reserved for paid plans. Listen to free audio by topic below.'
+              : 'Personalized daily briefings are coming soon. Topic audio is available below.'}
           </p>
-        )}
+        </div>
       </section>
 
-      {/* Topics */}
       <section className="space-y-5">
-        <SectionHeader
-          title="Topics"
-          action="Customize"
-        />
-
+        <SectionHeader title="Topics" />
+        <p className="text-sm text-muted-foreground">{language} audio by topic. Previous editions are labelled while new audio is prepared.</p>
         <div className="grid grid-cols-2 gap-4">
-          {topics.map((topic) => (
-            <TopicCard
-              key={topic}
-              title={topic}
-            />
+          {catalogue.map(({ topic, briefing, isFallback }) => (
+            <TopicCard key={topic} title={topic}
+              briefingId={briefing?.audio_url ? briefing.id : undefined}
+              editionDate={briefing?.briefing_date} isFallback={isFallback} />
           ))}
         </div>
       </section>

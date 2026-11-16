@@ -30,7 +30,7 @@ export function MiniPlayer() {
   return (
     <div className="fixed bottom-20 left-0 right-0 z-40">
       <div className="mx-auto max-w-md px-4">
-        <Link href="/player">
+        <Link href={`/player?id=${encodeURIComponent(currentTrack.id)}`}>
           <div className="overflow-hidden rounded-3xl border border-white/5 bg-surface shadow-2xl">
             {/* Progress */}
             <div className="h-1 bg-white/5">
@@ -57,6 +57,7 @@ export function MiniPlayer() {
               </div>
 
               <button
+                aria-label={isPlaying ? 'Pause briefing' : 'Play briefing'}
                 onClick={(event) => {
                   event.preventDefault();
 

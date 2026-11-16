@@ -1,4 +1,9 @@
 import { serverEnv } from '@/lib/env/server';
+import { deduplicateArticles } from '@/lib/news/deduplicate-articles';
+
+const ARTICLE_TARGET = 12;
+const PAGE_SIZE = 10;
+const MAX_PAGES = 2;
 
 type GNewsResponse = {
   articles: {
@@ -22,10 +27,13 @@ export async function fetchNews(
   const query =
     topics.join(' OR ');
 
-  const url =
+  let articles: GNewsResponse['articles'] = [];
+
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const url =
     `https://gnews.io/api/v4/search?q=${encodeURIComponent(
       query
-    )}&lang=en&max=10&apikey=${
+    )}&lang=en&max=${PAGE_SIZE}&page=${page}&apikey=${
       serverEnv.GNEWS_API_KEY
     }`;
 
@@ -45,7 +53,11 @@ export async function fetchNews(
   const data =
     (await response.json()) as GNewsResponse;
 
-  return data.articles.map(
+    articles = deduplicateArticles([...articles, ...data.articles]);
+    if (articles.length >= ARTICLE_TARGET || data.articles.length < PAGE_SIZE) break;
+  }
+
+  return articles.slice(0, ARTICLE_TARGET).map(
     (article) => ({
       title: article.title,
 

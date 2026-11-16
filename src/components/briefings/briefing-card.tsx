@@ -41,8 +41,9 @@ export function BriefingCard({
               audioUrl,
             });
 
-            router.push('/player');
+            router.push(`/player?id=${encodeURIComponent(id)}`);
           }}
+          aria-label={`Play ${title}`}
           className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary"
         >
           <Play

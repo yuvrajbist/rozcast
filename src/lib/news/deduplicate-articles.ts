@@ -2,9 +2,9 @@ type Article = {
   title: string;
 };
 
-export function deduplicateArticles(
-  articles: Article[]
-) {
+export function deduplicateArticles<T extends Article>(
+  articles: T[]
+): T[] {
   const seen =
     new Set<string>();
 

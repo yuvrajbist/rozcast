@@ -15,8 +15,11 @@ type AudioStore = {
 
   audio: HTMLAudioElement | null;
 
+  error: string | null;
+
   setTrack: (
-    track: BriefingAudio
+    track: BriefingAudio,
+    autoplay?: boolean
   ) => void;
 
   togglePlay: () => void;
@@ -27,7 +30,7 @@ type AudioStore = {
 
   initializeAudio: (
     audio: HTMLAudioElement
-  ) => void;
+  ) => (() => void);
 };
 
 export const useAudioStore =
@@ -42,19 +45,25 @@ export const useAudioStore =
 
     audio: null,
 
-    setTrack: (track) => {
+    error: null,
+
+    setTrack: (track, autoplay = true) => {
       const audio = get().audio;
+
+      if (get().currentTrack?.id === track.id) {
+        if (autoplay && audio?.paused) get().togglePlay();
+        return;
+      }
+
+      audio?.pause();
+
+      set({ currentTrack: track, currentTime: 0, duration: 0, isPlaying: false, error: null });
 
       if (!audio) return;
 
       audio.src = track.audioUrl;
 
-      audio.play();
-
-      set({
-        currentTrack: track,
-        isPlaying: true,
-      });
+      if (autoplay) get().togglePlay();
     },
 
     togglePlay: () => {
@@ -62,49 +71,54 @@ export const useAudioStore =
 
       if (!audio) return;
 
-      if (get().isPlaying) {
+      if (!audio.paused) {
         audio.pause();
 
         set({
           isPlaying: false,
         });
       } else {
-        audio.play();
-
-        set({
-          isPlaying: true,
+        set({ error: null });
+        void audio.play().catch((error: DOMException) => {
+          if (error.name === 'AbortError') return;
+          set({ isPlaying: false, error: error.name === 'NotAllowedError'
+            ? 'Press Play to start listening.'
+            : 'Unable to play this audio. Please try again.' });
         });
       }
     },
 
     setCurrentTime: (time) => {
+      const { audio, duration } = get();
+      if (!audio || duration <= 0 || !Number.isFinite(time)) return;
+      audio.currentTime = Math.max(0, Math.min(time, duration));
       set({
-        currentTime: time,
+        currentTime: audio.currentTime,
       });
     },
 
     initializeAudio: (audio) => {
-      audio.addEventListener(
-        'timeupdate',
-        () => {
-          set({
-            currentTime: audio.currentTime,
-            duration: audio.duration || 0,
-          });
-        }
-      );
-
-      audio.addEventListener(
-        'ended',
-        () => {
-          set({
-            isPlaying: false,
-          });
-        }
-      );
+      const sync = () => set({ currentTime: audio.currentTime,
+        duration: Number.isFinite(audio.duration) ? audio.duration : 0 });
+      const playing = () => set({ isPlaying: true, error: null });
+      const paused = () => set({ isPlaying: false });
+      const failed = () => set({ isPlaying: false, error: 'Unable to load this audio. Please try again.' });
+      const listeners = { timeupdate: sync, loadedmetadata: sync, durationchange: sync,
+        play: playing, pause: paused, ended: paused, error: failed };
+      for (const [name, listener] of Object.entries(listeners)) audio.addEventListener(name, listener);
+      audio.preload = 'metadata';
 
       set({
         audio,
       });
+      const track = get().currentTrack;
+      if (track) audio.src = track.audioUrl;
+      return () => {
+        for (const [name, listener] of Object.entries(listeners)) audio.removeEventListener(name, listener);
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        if (get().audio === audio) set({ audio: null, isPlaying: false });
+      };
     },
   }));

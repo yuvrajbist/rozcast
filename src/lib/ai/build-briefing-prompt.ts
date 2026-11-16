@@ -55,6 +55,7 @@ RULES:
 - Language: ${language}
 - Target duration: ${duration}
 - Topics: ${topics.join(', ')}
+- Briefly cover each of the ${articles.length} supplied articles within the target duration. Do not invent additional stories.
 
 STRUCTURE:
 

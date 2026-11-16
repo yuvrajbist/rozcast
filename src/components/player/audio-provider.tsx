@@ -17,7 +17,7 @@ export function AudioProvider({
   useEffect(() => {
     const audio = new Audio();
 
-    initializeAudio(audio);
+    return initializeAudio(audio);
   }, [initializeAudio]);
 
   return children;

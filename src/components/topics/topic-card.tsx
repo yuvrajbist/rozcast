@@ -1,9 +1,18 @@
+import Link from 'next/link';
+import { Play } from 'lucide-react';
+
 type TopicCardProps = {
   title: string;
+  briefingId?: string;
+  editionDate?: string;
+  isFallback?: boolean;
 };
 
 export function TopicCard({
   title,
+  briefingId,
+  editionDate,
+  isFallback,
 }: TopicCardProps) {
   return (
     <div className="group rounded-3xl border border-white/5 bg-surface p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/20">
@@ -16,8 +25,16 @@ export function TopicCard({
           </h3>
 
           <p className="mt-1 text-xs text-muted-foreground">
-            Daily AI-generated briefing
+            {briefingId ? (isFallback ? 'Previous edition' : 'Ready to listen') : 'Audio not available yet'}
           </p>
+          {editionDate && <p className="mt-1 text-xs text-muted-foreground">{editionDate}</p>}
+          {briefingId && (
+            <Link href={`/player?id=${encodeURIComponent(briefingId)}`}
+              aria-label={`Listen to ${title}`}
+              className="mt-3 inline-flex items-center gap-2 text-sm text-primary">
+              <Play className="h-4 w-4" /> Listen
+            </Link>
+          )}
         </div>
       </div>
     </div>
