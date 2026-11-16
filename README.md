@@ -210,3 +210,19 @@ The project is in an early, internal phase. Issues and suggestions are welcome; 
 ## License
 
 TBD. Add a `LICENSE` file before making the repository public.
+# Catalogue operations
+
+Topic cards show today's generation state and retain a playable previous-day
+edition when available. Refresh the dashboard to retrieve updated status.
+
+Administrators can open `/admin/catalogue` to inspect today's edition statuses,
+last update timestamps, and generation errors, and retry a single failed edition.
+Access requires `role: "admin"` in the Supabase user's **app_metadata**, assigned
+through a trusted backend or Supabase administration. User-editable user_metadata
+does not grant access. No users are granted this role automatically.
+
+Retries are limited to today's failed shared catalogue editions. Ready, queued,
+and generating editions cannot be retried here. Concurrent requests claim the
+failed row atomically; Inngest receives a retry-specific event ID. A failed event
+dispatch restores the failed state if the edition is still queued. Generation
+errors are visible only to administrators, not on public topic cards.

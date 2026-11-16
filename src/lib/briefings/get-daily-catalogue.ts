@@ -35,6 +35,16 @@ export async function getDailyCatalogue({
     throw error;
   }
 
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) throw new Error('Sign in to view the catalogue.');
+  // RLS hides unfinished editions. Read only availability fields on the server;
+  // never expose scripts or generation errors through the public topic cards.
+  const { adminClient } = await import('@/lib/supabase/admin');
+  const { data: states, error: statesError } = await adminClient.from('briefings')
+    .select('topics, status').eq('scope', 'shared').eq('briefing_date', today)
+    .eq('language', language).eq('duration', durationSeconds);
+  if (statesError) throw statesError;
+
   return topics.map((topic) => {
     const briefing = data.find(
       (item) => item.topics.length === 1 && item.topics[0] === topic
@@ -44,6 +54,7 @@ export async function getDailyCatalogue({
       topic,
       briefing: briefing ?? null,
       isFallback: briefing?.briefing_date === previousDate,
+      status: states.find((item) => item.topics.length === 1 && item.topics[0] === topic)?.status ?? null,
     };
   });
 }

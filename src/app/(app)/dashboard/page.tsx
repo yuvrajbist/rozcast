@@ -56,10 +56,10 @@ export default async function DashboardPage() {
         <SectionHeader title="Topics" />
         <p className="text-sm text-muted-foreground">{language} audio by topic. Previous editions are labelled while new audio is prepared.</p>
         <div className="grid grid-cols-2 gap-4">
-          {catalogue.map(({ topic, briefing, isFallback }) => (
+          {catalogue.map(({ topic, briefing, isFallback, status }) => (
             <TopicCard key={topic} title={topic}
               briefingId={briefing?.audio_url ? briefing.id : undefined}
-              editionDate={briefing?.briefing_date} isFallback={isFallback} />
+              editionDate={briefing?.briefing_date} isFallback={isFallback} status={status} />
           ))}
         </div>
       </section>

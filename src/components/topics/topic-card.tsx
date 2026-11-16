@@ -6,6 +6,7 @@ type TopicCardProps = {
   briefingId?: string;
   editionDate?: string;
   isFallback?: boolean;
+  status?: 'queued' | 'generating' | 'ready' | 'failed' | null;
 };
 
 export function TopicCard({
@@ -13,6 +14,7 @@ export function TopicCard({
   briefingId,
   editionDate,
   isFallback,
+  status,
 }: TopicCardProps) {
   return (
     <div className="group rounded-3xl border border-white/5 bg-surface p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/20">
@@ -25,8 +27,12 @@ export function TopicCard({
           </h3>
 
           <p className="mt-1 text-xs text-muted-foreground">
-            {briefingId ? (isFallback ? 'Previous edition' : 'Ready to listen') : 'Audio not available yet'}
+            {briefingId && !isFallback ? 'Ready to listen'
+              : status === 'queued' || status === 'generating' ? 'Today’s audio is being prepared'
+              : status === 'failed' ? 'Today’s audio is unavailable'
+              : 'No edition available today'}
           </p>
+          {briefingId && isFallback && <p className="mt-1 text-xs text-muted-foreground">Listen to the previous edition below.</p>}
           {editionDate && <p className="mt-1 text-xs text-muted-foreground">{editionDate}</p>}
           {briefingId && (
             <Link href={`/player?id=${encodeURIComponent(briefingId)}`}
