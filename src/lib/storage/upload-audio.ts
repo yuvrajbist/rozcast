@@ -4,7 +4,9 @@ export async function uploadAudio(
   audio: Blob,
   fileName: string
 ) {
-  const { error } =
+  // Retry transient uploads with the same bytes, without another TTS request.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { error } =
     await adminClient.storage
       .from('briefings')
       .upload(
@@ -17,8 +19,11 @@ export async function uploadAudio(
         }
       );
 
-  if (error) {
-    throw error;
+    if (!error) break;
+    if (attempt === 2 || ![408, 429, 500, 502, 503, 504].includes(Number(error.statusCode))) {
+      throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
   }
 
   const {

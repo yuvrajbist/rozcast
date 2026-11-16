@@ -53,7 +53,13 @@ export async function fetchNews(
   const data =
     (await response.json()) as GNewsResponse;
 
-    articles = deduplicateArticles([...articles, ...data.articles]);
+    if (!Array.isArray(data.articles)) throw new Error('News provider returned an invalid response.');
+    const validArticles = data.articles.filter((article) =>
+      typeof article?.title === 'string' && article.title.trim().length > 0 &&
+      typeof article.url === 'string' && /^https?:\/\//i.test(article.url) &&
+      typeof article.source?.name === 'string'
+    );
+    articles = deduplicateArticles([...articles, ...validArticles]);
     if (articles.length >= ARTICLE_TARGET || data.articles.length < PAGE_SIZE) break;
   }
 

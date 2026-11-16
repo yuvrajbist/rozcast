@@ -53,7 +53,9 @@ export const generateBriefing =
             status: 'failed',
             error_message: message,
           })
-          .eq('id', originalEvent.data.briefingId);
+          .eq('id', originalEvent.data.briefingId)
+          .eq('cache_key', originalEvent.data.cacheKey)
+          .neq('status', 'ready');
 
         if (error) {
           throw error;
@@ -71,6 +73,17 @@ export const generateBriefing =
         language,
       } = event.data;
 
+      const existing = await step.run('check-existing-edition', async () => {
+        const { data, error } = await adminClient.from('briefings')
+          .select('id, status, audio_url').eq('id', briefingId)
+          .eq('cache_key', cacheKey).single();
+        if (error) throw error;
+        return data;
+      });
+      if (existing.status === 'ready' && existing.audio_url) {
+        return { success: true, briefingId, reused: true };
+      }
+
       await step.run('mark-generating', async () => {
         const { error: briefingError } = await adminClient
           .from('briefings')
@@ -78,7 +91,8 @@ export const generateBriefing =
             status: 'generating',
             error_message: null,
           })
-          .eq('id', briefingId);
+          .eq('id', briefingId)
+          .eq('cache_key', cacheKey);
 
         if (briefingError) {
           throw briefingError;
@@ -101,9 +115,13 @@ export const generateBriefing =
                 topics
               );
 
-            return deduplicateArticles(
+            const uniqueArticles = deduplicateArticles(
               fetchedArticles
             );
+            if (uniqueArticles.length === 0) {
+              throw new Error('No valid news articles available for this edition.');
+            }
+            return uniqueArticles;
           }
         );
 
@@ -177,6 +195,8 @@ export const generateBriefing =
                 audioStream
               ).blob();
 
+            if (audioBlob.size === 0) throw new Error('Audio provider returned empty audio.');
+
             return uploadAudio(
               audioBlob,
               buildBriefingAudioPath(cacheKey)
@@ -197,7 +217,7 @@ export const generateBriefing =
               cacheKey,
 
               title:
-                'Your Daily Briefing',
+                `${topics.join(' & ')} Daily Briefing`,
 
               summary:
                 'AI generated morning summary',

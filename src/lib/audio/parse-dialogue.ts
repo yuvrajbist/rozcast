@@ -83,6 +83,9 @@ export function parseDialogue(
     }
 
     if (currentSpeaker) {
+      if (/^[A-Z][A-Z _-]*:/.test(line) || line.startsWith('```')) {
+        throw new Error('Script contains unsupported dialogue formatting.');
+      }
       dialogue.push({
         text: line,
 
@@ -94,7 +97,14 @@ export function parseDialogue(
             : ROZCAST_VOICES
                 .maya.voiceId,
       });
+    } else {
+      throw new Error('Script must start with ALEX: or MAYA:.');
     }
+  }
+
+  if (!dialogue.some((input) => input.voiceId === ROZCAST_VOICES.alex.voiceId) ||
+      !dialogue.some((input) => input.voiceId === ROZCAST_VOICES.maya.voiceId)) {
+    throw new Error('Script must contain spoken dialogue from both hosts.');
   }
 
   return dialogue;

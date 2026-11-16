@@ -1,6 +1,7 @@
 import { openai } from '@/lib/openai/client';
 
 import { buildBriefingPrompt } from '@/lib/ai/build-briefing-prompt';
+import { parseDialogue } from '@/lib/audio/parse-dialogue';
 
 type GenerateScriptInput = {
   language: string;
@@ -54,9 +55,11 @@ export async function generateBriefingScript({
       }
     );
 
-  return (
-    response.choices[0]
-      ?.message?.content ??
-    'Unable to generate script.'
-  );
+  const choice = response.choices[0];
+  const script = choice?.message?.content?.trim();
+  if (choice?.finish_reason !== 'stop' || !script) {
+    throw new Error('Script generation returned an empty or incomplete response.');
+  }
+  parseDialogue(script);
+  return script;
 }
