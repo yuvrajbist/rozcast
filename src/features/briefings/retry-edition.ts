@@ -36,7 +36,9 @@ export async function retryEdition(formData: FormData) {
   } catch {
     await adminClient.from('briefings').update({ status: 'failed', error_message: 'Retry dispatch failed. Please try again.' })
       .eq('id', id).eq('status', 'queued');
-    throw new Error('Could not dispatch retry. Refresh and try again.');
+    throw new Error(process.env.INNGEST_DEV === '1' || process.env.INNGEST_DEV === 'true'
+      ? 'Cannot reach the local generation runner. Start pnpm inngest:dev in a separate terminal, then retry.'
+      : 'Could not dispatch retry. Check the Inngest connection and event key, then try again.');
   }
   revalidatePath('/admin/catalogue');
   revalidatePath('/dashboard');

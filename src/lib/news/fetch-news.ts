@@ -1,5 +1,6 @@
 import { serverEnv } from '@/lib/env/server';
 import { deduplicateArticles } from '@/lib/news/deduplicate-articles';
+import { buildNewsQuery } from '@/lib/news/build-news-query';
 
 const ARTICLE_TARGET = 12;
 const PAGE_SIZE = 10;
@@ -24,8 +25,7 @@ type GNewsResponse = {
 export async function fetchNews(
   topics: string[]
 ) {
-  const query =
-    topics.join(' OR ');
+  const query = buildNewsQuery(topics);
 
   let articles: GNewsResponse['articles'] = [];
 
@@ -46,7 +46,13 @@ export async function fetchNews(
 
   if (!response.ok) {
     throw new Error(
-      'Failed to fetch news'
+      `News provider request failed (HTTP ${response.status}, page ${page}). ${
+        response.status === 400 ? 'The search query was rejected.' :
+        response.status === 401 ? 'Check the GNews API key.' :
+        response.status === 403 ? 'Check GNews plan access and quota.' :
+        response.status === 429 ? 'GNews rate limit reached. Retry later.' :
+        'Please retry later.'
+      }`
     );
   }
 

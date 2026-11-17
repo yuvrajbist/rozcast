@@ -215,11 +215,19 @@ TBD. Add a `LICENSE` file before making the repository public.
 Topic cards show today's generation state and retain a playable previous-day
 edition when available. Refresh the dashboard to retrieve updated status.
 
-Administrators can open `/admin/catalogue` to inspect today's edition statuses,
-last update timestamps, and generation errors, and retry a single failed edition.
+Administrators have a **Manage catalogue** link in the signed-in header. The
+`/admin/catalogue` page lists all 14 expected topic/language slots, including
+missing editions. It shows statuses, timestamps, generation errors, and playback
+links for ready editions. Generate a single missing edition or retry a single
+failed edition using its own button; these actions consume provider credits.
 Access requires `role: "admin"` in the Supabase user's **app_metadata**, assigned
 through a trusted backend or Supabase administration. User-editable user_metadata
 does not grant access. No users are granted this role automatically.
+
+Missing-edition generation validates today's canonical cache key and uses an
+insert-only claim: existing rows are never reset or overwritten. A concurrent
+request that loses the insert claim cannot dispatch another event. Requests from
+an old page after midnight must refresh rather than generate a different date.
 
 Retries are limited to today's failed shared catalogue editions. Ready, queued,
 and generating editions cannot be retried here. Concurrent requests claim the
