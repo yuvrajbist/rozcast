@@ -7,6 +7,10 @@ import { Button } from '@/components/ui/button';
 import { redirect } from 'next/navigation';
 
 import { getProfile } from '@/features/auth/get-profile';
+import { headers } from 'next/headers';
+import { createClient } from '@/lib/supabase/server';
+import { resolveRegionPreference } from '@/lib/region/region-preference';
+import { RegionSelector } from '@/components/auth/region-selector';
 import {
   DAILY_CATALOGUE_TOPICS,
   FREE_CATALOGUE_DURATION,
@@ -22,10 +26,14 @@ export default async function OnboardingPage() {
 	if (profile?.onboarding_completed) {
 		redirect('/dashboard');
 	}
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const regionPreference = resolveRegionPreference(user?.user_metadata ?? {}, await headers(), process.env.VERCEL === '1');
 	
   return (
     <main className="min-h-screen bg-background py-10">
-      <AppContainer>
+      <AppContainer className="max-w-3xl">
         <form
           action={completeOnboarding}
           className="space-y-10"
@@ -81,6 +89,8 @@ export default async function OnboardingPage() {
             name="duration"
             value={FREE_CATALOGUE_DURATION}
           />
+
+          <RegionSelector {...regionPreference} />
 
           {/* Topics */}
           <section className="space-y-5">

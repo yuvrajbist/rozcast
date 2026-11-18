@@ -30,7 +30,7 @@ export default async function DashboardPage() {
       <section className="space-y-3">
         <p className="text-sm text-muted-foreground">{currentDate}</p>
         <h1 className="font-heading text-5xl leading-none text-foreground">Your news, ready to listen.</h1>
-        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {readyCount > 0
             ? `${readyCount} ${language} topic edition${readyCount === 1 ? ' is' : 's are'} available below.`
             : `Check Topics for available ${language} audio.`}
@@ -55,7 +55,7 @@ export default async function DashboardPage() {
       <section className="space-y-5">
         <SectionHeader title="Topics" />
         <p className="text-sm text-muted-foreground">{language} audio by topic. Previous editions are labelled while new audio is prepared.</p>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 lg:gap-6">
           {catalogue.map(({ topic, briefing, isFallback, status }) => (
             <TopicCard key={topic} title={topic}
               briefingId={briefing?.audio_url ? briefing.id : undefined}

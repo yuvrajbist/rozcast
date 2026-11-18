@@ -212,6 +212,20 @@ The project is in an early, internal phase. Issues and suggestions are welcome; 
 TBD. Add a `LICENSE` file before making the repository public.
 # Catalogue operations
 
+## Region preferences
+
+Onboarding and the Account tab (`/account`) offer an optional Indian state/union-territory
+selection. On Vercel (`VERCEL=1`), the request's `x-vercel-ip-country` and
+`x-vercel-ip-country-region` headers suggest a state. No external IP lookup or
+GPS request is made. Local development, other hosts, unsupported countries, and
+missing headers fall back to manual selection. See [Vercel request headers](https://vercel.com/docs/headers/request-headers).
+
+The confirmed selection is stored in Supabase Auth user metadata as
+`preferred_region: { country: "IN", state: "MH" }` (or `null` for no preference),
+with `region_confirmed: true`. Only the chosen state is persisted; raw IPs and
+coordinates are not stored by this feature. Saved choices override future
+suggestions. This preference does not yet alter the shared news catalogue.
+
 Topic cards show today's generation state and retain a playable previous-day
 edition when available. Refresh the dashboard to retrieve updated status.
 

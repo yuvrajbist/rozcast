@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { createClient } from '@/lib/supabase/server';
+import { parseRegionSelection } from '@/lib/region/region-preference';
 import {
   DAILY_CATALOGUE_TOPICS,
   FREE_CATALOGUE_DURATION,
@@ -34,6 +35,12 @@ export async function completeOnboarding(
     duration: formData.get('duration'),
     topics: formData.getAll('topics'),
   });
+
+  const region = parseRegionSelection(formData.get('region'));
+  const { error: regionError } = await supabase.auth.updateUser({
+    data: { preferred_region: region, region_confirmed: true },
+  });
+  if (regionError) throw new Error('Unable to save your region. Please try again.');
 
   const { error } = await supabase
     .from('profiles')

@@ -12,7 +12,7 @@ export function AuthCard({
   return (
     <div
       className={cn(
-        'rounded-[2rem] border border-white/5 bg-surface p-8 shadow-2xl',
+        'rounded-[2rem] border border-white/5 bg-surface p-6 shadow-2xl sm:p-8',
         className
       )}
     >

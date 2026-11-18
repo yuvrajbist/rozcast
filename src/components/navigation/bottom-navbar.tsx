@@ -9,8 +9,8 @@ export function BottomNavbar() {
   const pathname = usePathname();
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/5 bg-background/80 backdrop-blur-2xl">
-      <div className="mx-auto flex h-20 max-w-md items-center justify-around px-6">
+    <nav aria-label="Main navigation" className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/5 bg-background/80 backdrop-blur-2xl lg:static lg:border-0 lg:bg-transparent lg:backdrop-blur-none">
+      <div className="mx-auto flex h-20 max-w-2xl items-center justify-around px-6 lg:h-auto lg:gap-6 lg:px-0">
         {navigationItems.map((item) => {
           const isActive =
             pathname === item.href;
@@ -21,7 +21,8 @@ export function BottomNavbar() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex flex-col items-center gap-1"
+              aria-current={isActive ? 'page' : undefined}
+              className="flex flex-col items-center gap-1 lg:flex-row lg:gap-2"
             >
               <Icon
                 className={[
@@ -46,6 +47,6 @@ export function BottomNavbar() {
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 }

@@ -24,12 +24,15 @@ export default async function PlayerPage({ searchParams }: {
 
   return (
     <AppContainer className="space-y-8 py-10 pb-48">
+      <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
+      <div className="min-w-0 space-y-6 lg:sticky lg:top-8">
       <BriefingPlayer track={{ id: briefing.id, title: briefing.title,
         category: `${briefing.topics.join(' · ')} · ${briefing.language}`,
         duration: briefing.duration, audioUrl: briefing.audio_url }} />
       <p className="text-sm text-muted-foreground">Edition: {briefing.briefing_date} · AI-generated briefing</p>
       {briefing.summary && <p className="text-sm">{briefing.summary}</p>}
-      <section className="space-y-4" aria-label="Source articles">
+      </div>
+      <section className="min-w-0 space-y-4 break-words" aria-label="Source articles">
         <h2 className="font-heading text-2xl">In this briefing</h2>
         {articles.length === 0 && <p className="text-sm text-muted-foreground">No source articles available.</p>}
         {articles.map((article) => (
@@ -43,6 +46,7 @@ export default async function PlayerPage({ searchParams }: {
           </article>
         ))}
       </section>
+      </div>
       <Link href="/dashboard" className="text-sm text-primary">Back to dashboard</Link>
     </AppContainer>
   );

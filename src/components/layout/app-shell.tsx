@@ -15,16 +15,16 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <AudioProvider>
-      <div className="relative min-h-screen bg-background pb-40">
-        <header className="mx-auto flex max-w-md items-center justify-end gap-4 px-4 pt-4">
+      <div className="relative min-h-screen bg-background pb-40 lg:pb-28">
+        <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-end gap-4 px-4 py-4 sm:px-6 lg:flex-nowrap lg:px-8">
+          <Link href="/dashboard" className="mr-auto font-heading text-2xl text-foreground">Roz<span className="text-primary italic">cast</span></Link>
+          <BottomNavbar />
           {isAdmin && <Link href="/admin/catalogue" className="text-sm text-primary">Manage catalogue</Link>}
           <LogoutButton />
         </header>
         {children}
 
         <MiniPlayer />
-
-        <BottomNavbar />
       </div>
     </AudioProvider>
   );

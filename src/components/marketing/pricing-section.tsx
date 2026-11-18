@@ -134,6 +134,7 @@ export function PricingSection() {
                   </div>
 
                   <Button
+                    asChild
                     className={[
                       'mt-10 h-12 rounded-full',
                       tier.premium
@@ -146,11 +147,11 @@ export function PricingSection() {
                         : 'default'
                     }
                   >
-                    {tier.name === 'Free'
+                    <Link href="/login">{tier.name === 'Free'
                       ? 'Get started free'
                       : tier.name === 'Standard'
                         ? 'Start Standard'
-                        : 'Go Paid'}
+                        : 'Go Paid'}</Link>
                   </Button>
                 </div>
               </div>
@@ -161,3 +162,4 @@ export function PricingSection() {
     </section>
   );
 }
+import Link from 'next/link';

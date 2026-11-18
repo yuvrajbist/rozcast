@@ -28,8 +28,8 @@ export function MiniPlayer() {
       : 0;
 
   return (
-    <div className="fixed bottom-20 left-0 right-0 z-40">
-      <div className="mx-auto max-w-md px-4">
+    <div className="fixed bottom-20 left-0 right-0 z-40 lg:bottom-4">
+      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
         <Link href={`/player?id=${encodeURIComponent(currentTrack.id)}`}>
           <div className="overflow-hidden rounded-3xl border border-white/5 bg-surface shadow-2xl">
             {/* Progress */}

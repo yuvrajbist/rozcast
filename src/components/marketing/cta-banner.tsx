@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 import { MarketingContainer } from '@/components/layout/marketing-container';
 import { Heading } from '@/components/ui/heading';
 
@@ -19,15 +20,15 @@ export function CtaBanner() {
             </Heading>
 
             <Button
+              asChild
               size="lg"
               className="h-12 rounded-full px-6"
             >
-              Listen now — it&apos;s free
+              <Link href="/login">Listen now — it&apos;s free</Link>
             </Button>
 
             <p className="text-sm text-muted-foreground">
-              No Play Store. No signup required.
-              Installs as a PWA.
+              Sign in or create a free account to start listening.
             </p>
           </div>
         </div>

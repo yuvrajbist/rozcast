@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 import { MarketingContainer } from '@/components/layout/marketing-container';
 
 export function Navbar() {
@@ -36,9 +37,12 @@ export function Navbar() {
             </a>
           </nav>
 
-          <Button className="rounded-full px-5">
-            Start free
-          </Button>
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">Log in</Link>
+            <Button asChild className="rounded-full px-5">
+              <Link href="/login">Start free</Link>
+            </Button>
+          </div>
         </div>
       </MarketingContainer>
     </header>

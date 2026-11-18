@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 import { MarketingContainer } from '@/components/layout/marketing-container';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
@@ -42,18 +43,20 @@ export function HeroSection() {
             {/* CTA */}
             <div className="flex flex-col gap-3 pt-2 sm:flex-row">
               <Button
+                asChild
                 size="lg"
                 className="h-12 rounded-full px-6 text-sm"
               >
-                Listen now — it&apos;s free
+                <Link href="/login">Listen now — it&apos;s free</Link>
               </Button>
 
               <Button
+                asChild
                 variant="outline"
                 size="lg"
                 className="h-12 rounded-full border-border bg-surface px-6"
               >
-                How it works
+                <a href="#how-it-works">How it works</a>
               </Button>
             </div>
           </div>

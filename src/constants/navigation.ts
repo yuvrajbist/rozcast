@@ -1,8 +1,8 @@
 import {
   Home,
-  Library,
   Radio,
   Sparkles,
+  UserRound,
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -17,13 +17,13 @@ export const navigationItems = [
     icon: Radio,
   },
   {
-    label: 'Library',
-    href: '/library',
-    icon: Library,
-  },
-  {
     label: 'For You',
     href: '/for-you',
     icon: Sparkles,
+  },
+  {
+    label: 'Account',
+    href: '/account',
+    icon: UserRound,
   },
 ];

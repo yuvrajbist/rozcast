@@ -19,6 +19,7 @@ export default async function CatalogueAdminPage() {
     <h1 className="font-heading text-3xl">Catalogue operations</h1>
     <p className="text-sm text-muted-foreground">{today} · Refresh this page for the latest status. Retry runs only the selected failed edition.</p>
     <p className="text-sm text-muted-foreground">14 expected editions · 7 topics × 2 languages. Generating an edition uses news, AI, and voice credits.</p>
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     {expected.map(({ topic, language, identity }) => {
       const edition = editions.find((item) => item.cache_key === identity.cacheKey);
       return <section key={identity.cacheKey} className="space-y-3 rounded-2xl border border-border p-4">
@@ -30,5 +31,6 @@ export default async function CatalogueAdminPage() {
         {edition?.status === 'ready' && edition.audio_url && <Link className="text-sm text-primary" href={`/player?id=${edition.id}`}>Listen to this edition</Link>}
       </section>;
     })}
+    </div>
   </AppContainer>;
 }
