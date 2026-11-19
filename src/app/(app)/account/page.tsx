@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AppContainer } from '@/components/layout/app-container';
+import { AccountDetailsForm } from '@/components/auth/account-details-form';
 import { DeleteAccountForm } from '@/components/auth/delete-account-form';
 import { RegionSelector } from '@/components/auth/region-selector';
 import { Button } from '@/components/ui/button';
@@ -8,10 +9,6 @@ import { createClient } from '@/lib/supabase/server';
 import { getProfile } from '@/features/auth/get-profile';
 import { resolveRegionPreference } from '@/lib/region/region-preference';
 import { saveRegion } from '@/features/onboarding/save-region';
-
-const GENDER_LABELS: Record<string, string> = {
-  male: 'Male', female: 'Female', other: 'Other', prefer_not_to_say: 'Prefer not to say',
-};
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const supabase = await createClient();
@@ -21,12 +18,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const metadata = user.user_metadata;
   const preference = resolveRegionPreference(metadata, await headers(), process.env.VERCEL === '1');
   const { saved } = await searchParams;
-  const name = profile.full_name || (typeof metadata.full_name === 'string' ? metadata.full_name : '') || 'Not provided';
+  const accountDetails = {
+    full_name: profile.full_name,
+    gender: profile.gender,
+    preferred_language: profile.preferred_language,
+    preferred_topics: profile.preferred_topics,
+    preferred_duration: profile.preferred_duration,
+  };
   const details = [
-    ['Display name', name],
     ['Email', user.email ?? 'Not provided'],
     ['Email verification', user.email_confirmed_at ? 'Verified' : 'Not verified'],
-    ['Gender', typeof metadata.gender === 'string' ? GENDER_LABELS[metadata.gender] ?? 'Not provided' : 'Not provided'],
     ['Plan', profile.plan === 'free' ? 'Free' : profile.plan === 'standard' ? 'Standard' : 'Paid'],
     ['Account role', user.app_metadata?.role === 'admin' ? 'Administrator' : 'Member'],
     ['Member since', new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(user.created_at))],
@@ -47,14 +48,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </dl>
       </section>
       <div className="space-y-6">
-        <section className="space-y-4 rounded-3xl border border-border bg-surface p-6">
-          <h2 className="font-heading text-2xl">Listening preferences</h2>
-          <dl className="space-y-4 text-sm">
-            <div><dt className="text-xs text-muted-foreground">Language</dt><dd>{profile.preferred_language}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Target duration</dt><dd>{profile.preferred_duration}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Topics</dt><dd>{profile.preferred_topics.join(', ') || 'None selected'}</dd></div>
-          </dl>
-        </section>
+        <AccountDetailsForm
+          key={JSON.stringify(accountDetails)}
+          profile={accountDetails}
+          saved={saved === 'details'}
+        />
         <section className="space-y-4 rounded-3xl border border-border bg-surface p-6">
           {saved === '1' && <p role="status" className="text-sm text-primary">Region preference saved.</p>}
           <form action={saveRegion} className="space-y-6">

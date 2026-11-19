@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { createClient } from '@/lib/supabase/server';
+import { signupSchema } from './signup-schema';
 
 export async function getProfile() {
   const supabase = await createClient();
@@ -28,8 +29,14 @@ export async function getProfile() {
   // Older accounts can predate the signup trigger. Repair only the verified
   // session user's missing row, preserving any existing preferences or plan.
   const { adminClient } = await import('@/lib/supabase/admin');
+  const { full_name: fullName, gender } = user.user_metadata;
+  const signupGender = signupSchema.shape.gender.safeParse(gender);
   const { error: createError } = await adminClient.from('profiles').upsert(
-    { id: user.id },
+    {
+      id: user.id,
+      full_name: typeof fullName === 'string' ? fullName : null,
+      gender: signupGender.data || null,
+    },
     { onConflict: 'id', ignoreDuplicates: true }
   );
   if (createError) {

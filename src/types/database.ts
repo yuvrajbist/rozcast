@@ -145,6 +145,7 @@ export type Database = {
           created_at: string;
           feature_flags: Json;
           full_name: string | null;
+          gender: string | null;
           id: string;
           onboarding_completed: boolean;
           plan: 'free' | 'standard' | 'paid';
@@ -159,6 +160,7 @@ export type Database = {
           created_at?: string;
           feature_flags?: Json;
           full_name?: string | null;
+          gender?: string | null;
           id: string;
           onboarding_completed?: boolean;
           plan?: 'free' | 'standard' | 'paid';
