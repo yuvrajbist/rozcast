@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 import {
   Pause,
@@ -10,18 +11,23 @@ import {
 import { useAudioStore } from '@/stores/audio-store';
 
 export function MiniPlayer() {
+  const pathname = usePathname();
   const {
     currentTrack,
     isPlaying,
     togglePlay,
     currentTime,
     duration,
+    queue,
+    queueIndex,
+    error,
   } = useAudioStore();
 
-  if (!currentTrack) {
+  if (pathname === '/player' || !currentTrack) {
     return null;
   }
 
+  const nextTrack = queue[queueIndex + 1];
   const progress =
     duration > 0
       ? (currentTime / duration) * 100
@@ -54,6 +60,12 @@ export function MiniPlayer() {
                   {formatTime(currentTime)} /{' '}
                   {formatTime(duration)}
                 </p>
+                {nextTrack && (
+                  <p className="truncate text-xs text-muted-foreground">
+                    Up next: {nextTrack.title}
+                  </p>
+                )}
+                {error && <p role="status" className="text-xs text-destructive">{error}</p>}
               </div>
 
               <button

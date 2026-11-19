@@ -25,34 +25,38 @@ export default async function PlayerPage({ searchParams }: {
   if (articlesError) throw articlesError;
 
   return (
-    <AppContainer className="space-y-8 py-10 pb-48">
-      <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
-        <div className="min-w-0 space-y-6 lg:sticky lg:top-8">
+    <AppContainer className="py-3 sm:py-5">
+      <div data-player-page className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
+        <div className="sticky top-2 z-30 min-w-0 lg:top-5">
           <BriefingPlayer track={{ id: briefing.id, title: briefing.title,
             category: `${briefing.topics.join(' · ')} · ${briefing.language}`,
             duration: briefing.duration, audioUrl: briefing.audio_url }} />
-          <p className="text-sm text-muted-foreground">Edition: {briefing.briefing_date} · AI-generated briefing</p>
-          {briefing.summary && <p className="text-sm">{briefing.summary}</p>}
         </div>
-        <div className="min-w-0 space-y-8">
-          <BriefingTranscript key={briefing.id} script={briefing.script} />
-          <section className="space-y-4 break-words" aria-label="Source articles">
-            <h2 className="font-heading text-2xl">In this briefing</h2>
-            {articles.length === 0 && <p className="text-sm text-muted-foreground">No source articles available.</p>}
-            {articles.map((article) => (
-              <article key={article.id} className="space-y-2 rounded-2xl border border-border p-4">
-                <h3 className="font-medium">{article.title}</h3>
-                {article.source && <p className="text-xs text-muted-foreground">{article.source}</p>}
-                {article.summary && <p className="text-sm text-muted-foreground">{article.summary}</p>}
-                {article.url && /^https?:\/\//i.test(article.url) && (
-                  <a href={article.url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary">Read source article</a>
-                )}
-              </article>
-            ))}
-          </section>
+        <div className="min-w-0 space-y-3">
+          <p className="text-sm text-muted-foreground">Edition: {briefing.briefing_date} · AI-generated briefing</p>
+          <BriefingTranscript key={`transcript-${briefing.id}`} script={briefing.script} />
+          <details key={`articles-${briefing.id}`} open className="rounded-2xl border border-border">
+            <summary className="cursor-pointer rounded-2xl px-4 py-3 font-heading text-xl focus-visible:outline-2 focus-visible:outline-primary">
+              In this briefing
+            </summary>
+            <div className="space-y-3 break-words px-4 pb-4">
+              {briefing.summary && <p className="text-sm">{briefing.summary}</p>}
+              {articles.length === 0 && <p className="text-sm text-muted-foreground">No source articles available.</p>}
+              {articles.map((article) => (
+                <article key={article.id} className="space-y-2 rounded-2xl border border-border p-4">
+                  <h3 className="font-medium">{article.title}</h3>
+                  {article.source && <p className="text-xs text-muted-foreground">{article.source}</p>}
+                  {article.summary && <p className="text-sm text-muted-foreground">{article.summary}</p>}
+                  {article.url && /^https?:\/\//i.test(article.url) && (
+                    <a href={article.url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary">Read source article</a>
+                  )}
+                </article>
+              ))}
+            </div>
+          </details>
         </div>
       </div>
-      <Link href="/dashboard" className="text-sm text-primary">Back to dashboard</Link>
+      <Link href="/dashboard" className="mt-3 inline-block text-sm text-primary">Back to dashboard</Link>
     </AppContainer>
   );
 }

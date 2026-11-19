@@ -1,12 +1,14 @@
 import { LockKeyhole } from 'lucide-react';
 import { AppContainer } from '@/components/layout/app-container';
 import { SectionHeader } from '@/components/app/section-header';
+import { PlaySelectedTopics } from '@/components/player/play-selected-topics';
 import { TopicCard } from '@/components/topics/topic-card';
 import { getProfile } from '@/features/auth/get-profile';
 import {
   DAILY_CATALOGUE_TOPICS,
   FREE_CATALOGUE_DURATION_SECONDS,
   isFreeCatalogueLanguage,
+  normalizeCatalogueTopics,
 } from '@/constants/catalogue';
 import { getDailyCatalogue } from '@/lib/briefings/get-daily-catalogue';
 
@@ -19,7 +21,28 @@ export default async function DashboardPage() {
     language,
     durationSeconds: FREE_CATALOGUE_DURATION_SECONDS,
   });
-  const readyCount = catalogue.filter(({ briefing }) => briefing?.audio_url).length;
+  const selectedTopics = normalizeCatalogueTopics(profile.preferred_topics);
+  const orderedTopics = [...new Set([...selectedTopics, ...DAILY_CATALOGUE_TOPICS])];
+  const availableTracks = orderedTopics.flatMap((topic) => {
+    const briefing = catalogue.find((edition) => edition.topic === topic)?.briefing;
+    if (!briefing?.audio_url) return [];
+
+    return [{
+      topic,
+      track: {
+        id: briefing.id,
+        title: briefing.title,
+        category: `${topic} · ${language}`,
+        duration: briefing.duration,
+        audioUrl: briefing.audio_url,
+      },
+    }];
+  });
+  const readyCount = availableTracks.length;
+  const selectedTracks = availableTracks
+    .filter(({ topic }) => selectedTopics.includes(topic))
+    .map(({ track }) => track);
+  const allTracks = availableTracks.map(({ track }) => track);
   const isFree = profile.plan === 'free';
   const currentDate = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata', weekday: 'long', month: 'long', day: 'numeric',
@@ -55,11 +78,12 @@ export default async function DashboardPage() {
       <section className="space-y-5">
         <SectionHeader title="Topics" />
         <p className="text-sm text-muted-foreground">{language} audio by topic. Previous editions are labelled while new audio is prepared.</p>
+        <PlaySelectedTopics tracks={selectedTracks} selectedCount={selectedTopics.length} />
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 lg:gap-6">
           {catalogue.map(({ topic, briefing, isFallback, status }) => (
             <TopicCard key={topic} title={topic}
               briefingId={briefing?.audio_url ? briefing.id : undefined}
-              editionDate={briefing?.briefing_date} isFallback={isFallback} status={status} />
+              tracks={allTracks} editionDate={briefing?.briefing_date} isFallback={isFallback} status={status} />
           ))}
         </div>
       </section>
