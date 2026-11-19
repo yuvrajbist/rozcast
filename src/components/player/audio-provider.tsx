@@ -6,8 +6,10 @@ import { useAudioStore } from '@/stores/audio-store';
 
 export function AudioProvider({
   children,
+  userId,
 }: {
   children: React.ReactNode;
+  userId: string;
 }) {
   const initializeAudio =
     useAudioStore(
@@ -17,8 +19,8 @@ export function AudioProvider({
   useEffect(() => {
     const audio = new Audio();
 
-    return initializeAudio(audio);
-  }, [initializeAudio]);
+    return initializeAudio(audio, userId);
+  }, [initializeAudio, userId]);
 
   return children;
 }

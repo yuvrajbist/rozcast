@@ -29,96 +29,168 @@ type AudioStore = {
   ) => void;
 
   initializeAudio: (
-    audio: HTMLAudioElement
+    audio: HTMLAudioElement,
+    userId: string
   ) => (() => void);
 };
 
 export const useAudioStore =
-  create<AudioStore>((set, get) => ({
-    currentTrack: null,
+  create<AudioStore>((set, get) => {
+    let loadTrack: ((track: BriefingAudio) => void) | undefined;
+    let savePosition: (() => void) | undefined;
 
-    isPlaying: false,
+    return {
+      currentTrack: null,
 
-    currentTime: 0,
+      isPlaying: false,
 
-    duration: 0,
+      currentTime: 0,
 
-    audio: null,
+      duration: 0,
 
-    error: null,
+      audio: null,
 
-    setTrack: (track, autoplay = true) => {
-      const audio = get().audio;
+      error: null,
 
-      if (get().currentTrack?.id === track.id) {
-        if (autoplay && audio?.paused) get().togglePlay();
-        return;
-      }
+      setTrack: (track, autoplay = true) => {
+        const audio = get().audio;
 
-      audio?.pause();
+        if (get().currentTrack?.id === track.id) {
+          if (autoplay && audio?.paused) get().togglePlay();
+          return;
+        }
 
-      set({ currentTrack: track, currentTime: 0, duration: 0, isPlaying: false, error: null });
+        savePosition?.();
+        audio?.pause();
 
-      if (!audio) return;
+        set({ currentTrack: track, currentTime: 0, duration: 0, isPlaying: false, error: null });
 
-      audio.src = track.audioUrl;
+        if (!audio) return;
 
-      if (autoplay) get().togglePlay();
-    },
+        loadTrack?.(track);
 
-    togglePlay: () => {
-      const audio = get().audio;
+        if (autoplay) get().togglePlay();
+      },
 
-      if (!audio) return;
+      togglePlay: () => {
+        const audio = get().audio;
 
-      if (!audio.paused) {
-        audio.pause();
+        if (!audio) return;
 
+        if (!audio.paused) {
+          audio.pause();
+
+          set({
+            isPlaying: false,
+          });
+        } else {
+          set({ error: null });
+          void audio.play().catch((error: DOMException) => {
+            if (error.name === 'AbortError') return;
+            set({ isPlaying: false, error: error.name === 'NotAllowedError'
+              ? 'Press Play to start listening.'
+              : 'Unable to play this audio. Please try again.' });
+          });
+        }
+      },
+
+      setCurrentTime: (time) => {
+        const { audio, duration } = get();
+        if (!audio || duration <= 0 || !Number.isFinite(time)) return;
+        audio.currentTime = Math.max(0, Math.min(time, duration));
+        savePosition?.();
         set({
-          isPlaying: false,
+          currentTime: audio.currentTime,
         });
-      } else {
-        set({ error: null });
-        void audio.play().catch((error: DOMException) => {
-          if (error.name === 'AbortError') return;
-          set({ isPlaying: false, error: error.name === 'NotAllowedError'
-            ? 'Press Play to start listening.'
-            : 'Unable to play this audio. Please try again.' });
-        });
-      }
-    },
+      },
 
-    setCurrentTime: (time) => {
-      const { audio, duration } = get();
-      if (!audio || duration <= 0 || !Number.isFinite(time)) return;
-      audio.currentTime = Math.max(0, Math.min(time, duration));
-      set({
-        currentTime: audio.currentTime,
-      });
-    },
+      initializeAudio: (audio, userId) => {
+        let positionKey: string | undefined;
+        let resumePosition: number | undefined;
+        let lastSavedSecond: number | undefined;
 
-    initializeAudio: (audio) => {
-      const sync = () => set({ currentTime: audio.currentTime,
-        duration: Number.isFinite(audio.duration) ? audio.duration : 0 });
-      const playing = () => set({ isPlaying: true, error: null });
-      const paused = () => set({ isPlaying: false });
-      const failed = () => set({ isPlaying: false, error: 'Unable to load this audio. Please try again.' });
-      const listeners = { timeupdate: sync, loadedmetadata: sync, durationchange: sync,
-        play: playing, pause: paused, ended: paused, error: failed };
-      for (const [name, listener] of Object.entries(listeners)) audio.addEventListener(name, listener);
-      audio.preload = 'metadata';
+        loadTrack = (track) => {
+          positionKey = `rozcast:playback:${userId}:${track.id}`;
+          resumePosition = 0;
+          lastSavedSecond = undefined;
+          try {
+            const saved = Number(window.localStorage.getItem(positionKey));
+            if (Number.isFinite(saved) && saved > 0) resumePosition = saved;
+          } catch {
+            // Playback remains available when browser storage is blocked.
+          }
+          audio.src = track.audioUrl;
+        };
 
-      set({
-        audio,
-      });
-      const track = get().currentTrack;
-      if (track) audio.src = track.audioUrl;
-      return () => {
-        for (const [name, listener] of Object.entries(listeners)) audio.removeEventListener(name, listener);
-        audio.pause();
-        audio.removeAttribute('src');
-        audio.load();
-        if (get().audio === audio) set({ audio: null, isPlaying: false });
-      };
-    },
-  }));
+        const persistPosition = () => {
+          if (!positionKey || resumePosition !== undefined || !Number.isFinite(audio.currentTime)) return;
+
+          const seconds = audio.ended || audio.currentTime >= audio.duration
+            ? 0
+            : Math.floor(audio.currentTime);
+          if (seconds === lastSavedSecond) return;
+          lastSavedSecond = seconds;
+
+          try {
+            if (seconds > 0) window.localStorage.setItem(positionKey, String(seconds));
+            else window.localStorage.removeItem(positionKey);
+          } catch {
+            // Playback remains available when browser storage is blocked.
+          }
+        };
+        savePosition = persistPosition;
+
+        const sync = () => {
+          if (resumePosition !== undefined) return;
+          set({
+            currentTime: audio.currentTime,
+            duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+          });
+        };
+        const restorePosition = () => {
+          if (resumePosition !== undefined) {
+            if (resumePosition > 0 && resumePosition < audio.duration) {
+              audio.currentTime = resumePosition;
+            }
+            resumePosition = undefined;
+          }
+          sync();
+        };
+        const updatePosition = () => {
+          sync();
+          persistPosition();
+        };
+        const playing = () => set({ isPlaying: true, error: null });
+        const paused = () => {
+          persistPosition();
+          set({ isPlaying: false });
+        };
+        const failed = () => set({ isPlaying: false, error: 'Unable to load this audio. Please try again.' });
+        const listeners = {
+          timeupdate: updatePosition, loadedmetadata: restorePosition, durationchange: sync,
+          play: playing, pause: paused, ended: paused, error: failed,
+        };
+        for (const [name, listener] of Object.entries(listeners)) audio.addEventListener(name, listener);
+        window.addEventListener('pagehide', persistPosition);
+        audio.preload = 'metadata';
+
+        set({ audio });
+        const track = get().currentTrack;
+        if (track) loadTrack(track);
+
+        return () => {
+          persistPosition();
+          window.removeEventListener('pagehide', persistPosition);
+          for (const [name, listener] of Object.entries(listeners)) audio.removeEventListener(name, listener);
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+          if (get().audio === audio) {
+            loadTrack = undefined;
+            savePosition = undefined;
+            set({ audio: null, currentTrack: null, currentTime: 0, duration: 0, isPlaying: false, error: null });
+          }
+        };
+      },
+    };
+  });
