@@ -248,3 +248,36 @@ and generating editions cannot be retried here. Concurrent requests claim the
 failed row atomically; Inngest receives a retry-specific event ID. A failed event
 dispatch restores the failed state if the edition is still queued. Generation
 errors are visible only to administrators, not on public topic cards.
+
+## Password recovery setup
+
+In Supabase **Authentication → URL Configuration**, set the production Site URL and add
+`https://<your-app-domain>/auth/recovery` to Redirect URLs. For local development, also add
+`http://localhost:3000/auth/recovery`. Keep the Reset Password email template linked to
+`{{ .ConfirmationURL }}` so Supabase verifies the recovery token before redirecting to the app.
+Use a production SMTP provider for reliable email delivery.
+
+Users select **Forgot password?** on `/login`, submit their email, and open the emailed link
+in the same browser (the SSR PKCE flow uses a browser cookie). The callback exchanges the
+one-time code, then `/reset-password` accepts and confirms a new password. Invalid or expired
+links offer a new request. Successful resets keep the recovered session signed in.
+
+Manual verification: request a link for a test account, open it in the same browser, check
+mismatched/short passwords, save a valid new password, sign out, and verify that only the new
+password signs in. Reusing an already consumed link and opening an expired link should offer
+a new reset request. Unknown emails should show the same neutral email-sent confirmation.
+
+## Sign-up email verification
+
+In Supabase Authentication, enable **Confirm email** for the Email provider and set the
+**Site URL** to the origin of the running app. In the **Confirm signup** email template,
+set the confirmation link to:
+
+```html
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}">Confirm your email</a>
+```
+
+Before release, create a test account, check that sign-in is blocked before confirmation,
+and verify that the email link opens onboarding. A used or expired link should return to
+sign-up with guidance. Use a test Supabase project with its Site URL set to the local app
+origin when testing locally.

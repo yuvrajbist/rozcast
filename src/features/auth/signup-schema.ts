@@ -20,3 +20,13 @@ export const loginSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
   password: z.string().min(1, 'Enter your password.'),
 });
+
+export const forgotPasswordSchema = loginSchema.pick({ email: true });
+
+export const resetPasswordSchema = z.object({
+  password: signupSchema.shape.password,
+  confirmPassword: signupSchema.shape.confirmPassword,
+})
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ['confirmPassword'], message: 'Passwords do not match.',
+  });

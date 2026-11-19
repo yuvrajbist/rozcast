@@ -42,26 +42,27 @@ export async function signUp(_previous: SignupState, formData: FormData): Promis
 
   const supabase = await createClient();
 
-  let hasSession = false;
   try {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { full_name: fullName || null, gender: gender || null } },
-  });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName || null, gender: gender || null } },
+    });
 
-  if (error) {
-    return { message: describeAuthError(error) };
-  }
-  hasSession = Boolean(data.session);
+    if (error) return { message: describeAuthError(error) };
+
+    if (data.session) {
+      await supabase.auth.signOut({ scope: 'local' });
+      return { message: 'Email verification is unavailable. Please contact support.' };
+    }
+
+    return {
+      success: true,
+      message: 'Check your inbox and spam folder. Open the confirmation link to verify your email and continue.',
+    };
   } catch (error) {
     return { message: describeAuthError(error) };
   }
-
-  if (!hasSession) {
-    return { success: true, message: 'Check your email for a confirmation link, then sign in to continue.' };
-  }
-  redirect('/onboarding');
 }
 
 export async function signOut() {

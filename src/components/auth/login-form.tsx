@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import Link from 'next/link';
 import { signIn } from '@/features/auth/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ export function LoginForm() {
         className="h-12 rounded-2xl border-white/5 bg-background" />
       {state.errors?.[name] && <p id={`login-${name}-error`} className="text-xs text-destructive">{state.errors[name]?.[0]}</p>}
     </div>)}
+    <div className="text-right"><Link href="/forgot-password" className="text-sm text-primary hover:underline">Forgot password?</Link></div>
     {state.message && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
     <Button type="submit" disabled={pending} className="h-12 w-full rounded-2xl">{pending ? 'Signing in…' : 'Sign in'}</Button>
   </form>;

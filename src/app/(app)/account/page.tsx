@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AppContainer } from '@/components/layout/app-container';
+import { DeleteAccountForm } from '@/components/auth/delete-account-form';
 import { RegionSelector } from '@/components/auth/region-selector';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/server';
@@ -63,5 +64,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </section>
       </div>
     </div>
+    <DeleteAccountForm />
   </AppContainer>;
 }
