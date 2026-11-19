@@ -3,11 +3,11 @@
 import { useEffect } from 'react';
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { BriefingAudio } from '@/types/audio';
-import { useAudioStore } from '@/stores/audio-store';
+import { PLAYBACK_SPEEDS, useAudioStore } from '@/stores/audio-store';
 
 export function BriefingPlayer({ track }: { track: BriefingAudio }) {
   const { currentTrack, setTrack, isPlaying, togglePlay, currentTime, duration,
-    setCurrentTime, error } = useAudioStore();
+    setCurrentTime, playbackSpeed, setPlaybackSpeed, error } = useAudioStore();
 
   useEffect(() => { setTrack(track, false); }, [track, setTrack]);
 
@@ -46,6 +46,21 @@ export function BriefingPlayer({ track }: { track: BriefingAudio }) {
           <SkipForward /><span className="text-xs">15s</span>
         </button>
       </div>
+      <label className="flex items-center justify-center gap-3 text-sm text-muted-foreground">
+        Playback speed
+        <select
+          value={playbackSpeed}
+          onChange={(event) => {
+            const speed = PLAYBACK_SPEEDS.find((option) => String(option) === event.target.value);
+            if (speed !== undefined) setPlaybackSpeed(speed);
+          }}
+          className="min-h-11 rounded-lg border border-border bg-card px-3 text-foreground"
+        >
+          {PLAYBACK_SPEEDS.map((speed) => (
+            <option key={speed} value={speed}>{speed}×</option>
+          ))}
+        </select>
+      </label>
       {active && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </section>
   );

@@ -4,6 +4,10 @@ import { create } from 'zustand';
 
 import { BriefingAudio } from '@/types/audio';
 
+export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5] as const;
+
+type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
+
 type AudioStore = {
   currentTrack: BriefingAudio | null;
 
@@ -12,6 +16,10 @@ type AudioStore = {
   currentTime: number;
 
   duration: number;
+
+  playbackSpeed: PlaybackSpeed;
+
+  setPlaybackSpeed: (speed: PlaybackSpeed) => void;
 
   audio: HTMLAudioElement | null;
 
@@ -47,6 +55,17 @@ export const useAudioStore =
       currentTime: 0,
 
       duration: 0,
+
+      playbackSpeed: 1,
+
+      setPlaybackSpeed: (speed) => {
+        const { audio } = get();
+        if (audio) {
+          audio.defaultPlaybackRate = speed;
+          audio.playbackRate = speed;
+        }
+        set({ playbackSpeed: speed });
+      },
 
       audio: null,
 
@@ -173,6 +192,8 @@ export const useAudioStore =
         for (const [name, listener] of Object.entries(listeners)) audio.addEventListener(name, listener);
         window.addEventListener('pagehide', persistPosition);
         audio.preload = 'metadata';
+        audio.defaultPlaybackRate = get().playbackSpeed;
+        audio.playbackRate = get().playbackSpeed;
 
         set({ audio });
         const track = get().currentTrack;
