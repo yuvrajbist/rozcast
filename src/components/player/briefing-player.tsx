@@ -5,7 +5,7 @@ import { ChevronDown, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward } 
 import { BriefingAudio } from '@/types/audio';
 import { PLAYBACK_SPEEDS, useAudioStore } from '@/stores/audio-store';
 
-export function BriefingPlayer({ track }: { track: BriefingAudio }) {
+export function BriefingPlayer({ track, personalized = false }: { track: BriefingAudio; personalized?: boolean }) {
   const { currentTrack, setTrack, isPlaying, togglePlay, currentTime, duration,
     setCurrentTime, playbackSpeed, setPlaybackSpeed, error,
     queue, queueIndex, skipTopic, jumpToTopic } = useAudioStore();
@@ -20,13 +20,13 @@ export function BriefingPlayer({ track }: { track: BriefingAudio }) {
     <section className="space-y-4 rounded-3xl border border-border bg-surface p-4 sm:p-6" aria-label="Briefing player">
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">{track.category}</p>
-        <h1 className="font-heading text-2xl sm:text-3xl">{track.title}</h1>
+        <h1 className={`font-heading text-2xl sm:text-3xl ${personalized ? 'text-premium' : ''}`}>{track.title}</h1>
       </div>
       <div className="space-y-2">
         <input aria-label="Playback position" type="range" min={0} max={length || 1}
           step={1} value={time} disabled={length <= 0}
           onChange={(event) => setCurrentTime(Number(event.target.value))}
-          className="w-full accent-primary" />
+          className={`w-full ${personalized ? 'accent-premium' : 'accent-primary'}`} />
         <div className="flex justify-between text-xs text-muted-foreground">
           <span>{formatTime(time)}</span><span>{formatTime(length)}</span>
         </div>
@@ -43,7 +43,7 @@ export function BriefingPlayer({ track }: { track: BriefingAudio }) {
         </button>
         <button aria-label={active && isPlaying ? 'Pause briefing' : 'Play briefing'}
           onClick={togglePlay} disabled={!active}
-          className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-black disabled:opacity-40 sm:size-[4.5rem]">
+          className={`grid size-16 shrink-0 place-items-center rounded-full text-black disabled:opacity-40 sm:size-[4.5rem] ${personalized ? 'bg-premium' : 'bg-primary'}`}>
           {active && isPlaying ? <Pause /> : <Play />}
         </button>
         <button aria-label="Forward 15 seconds" disabled={length <= 0}

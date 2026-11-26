@@ -1,4 +1,4 @@
-import { DAILY_CATALOGUE_TOPICS } from '@/constants/catalogue';
+import { DAILY_CATALOGUE_TOPICS, FREE_CATALOGUE_LANGUAGES, PERSONALIZED_DURATIONS } from '@/constants/catalogue';
 
 export const siteConfig = {
   name: 'Rozcast',
@@ -6,7 +6,7 @@ export const siteConfig = {
 
   topics: DAILY_CATALOGUE_TOPICS,
 
-  languages: ['English', 'Hindi', 'Hinglish'],
+  languages: FREE_CATALOGUE_LANGUAGES,
 
-  durations: ['5 min', '10 min', '30 min'],
+  durations: PERSONALIZED_DURATIONS,
 };

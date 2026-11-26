@@ -1,23 +1,25 @@
 import { adminClient } from '@/lib/supabase/admin';
 import { BriefingCacheIdentity } from '@/lib/briefings/cache-key';
 
-type EnsureSharedBriefingInput = {
+type EnsureBriefingInput = {
   identity: BriefingCacheIdentity;
   title: string;
+  userId?: string;
 };
 
-export async function ensureSharedBriefing({
+export async function ensureBriefing({
   identity,
   title,
-}: EnsureSharedBriefingInput) {
+  userId,
+}: EnsureBriefingInput) {
   const { data: insertedBriefing, error: insertError } = await adminClient
     .from('briefings')
     .upsert(
       {
-        user_id: null,
+        user_id: userId ?? null,
         cache_key: identity.cacheKey,
         briefing_date: identity.briefingDate,
-        scope: 'shared',
+        scope: userId ? 'personalized' : 'shared',
         status: 'queued',
         title,
         duration: identity.durationSeconds,
@@ -29,7 +31,7 @@ export async function ensureSharedBriefing({
         ignoreDuplicates: true,
       }
     )
-    .select('id, status')
+    .select('id, status, cache_key, topics, duration, language')
     .maybeSingle();
 
   if (insertError) {
@@ -45,7 +47,7 @@ export async function ensureSharedBriefing({
 
   const { data: existingBriefing, error: existingError } = await adminClient
     .from('briefings')
-    .select('id, status')
+    .select('id, status, cache_key, topics, duration, language')
     .eq('cache_key', identity.cacheKey)
     .single();
 
@@ -56,7 +58,7 @@ export async function ensureSharedBriefing({
   if (existingBriefing.status !== 'failed') {
     return {
       briefing: existingBriefing,
-      shouldGenerate: false,
+      shouldGenerate: existingBriefing.status === 'queued',
     };
   }
 
@@ -68,7 +70,7 @@ export async function ensureSharedBriefing({
     })
     .eq('id', existingBriefing.id)
     .eq('status', 'failed')
-    .select('id, status')
+    .select('id, status, cache_key, topics, duration, language')
     .maybeSingle();
 
   if (retryError) {

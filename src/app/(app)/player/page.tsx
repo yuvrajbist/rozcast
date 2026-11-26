@@ -1,3 +1,4 @@
+import { getBriefingAudioUrl } from '@/lib/briefings/audio-url';
 import Link from 'next/link';
 import { AppContainer } from '@/components/layout/app-container';
 import { BriefingPlayer } from '@/components/player/briefing-player';
@@ -28,9 +29,9 @@ export default async function PlayerPage({ searchParams }: {
     <AppContainer className="py-3 sm:py-5">
       <div data-player-page className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
         <div className="sticky top-2 z-30 min-w-0 lg:top-5">
-          <BriefingPlayer track={{ id: briefing.id, title: briefing.title,
+          <BriefingPlayer personalized={briefing.scope === 'personalized'} track={{ id: briefing.id, title: briefing.title,
             category: `${briefing.topics.join(' · ')} · ${briefing.language}`,
-            duration: briefing.duration, audioUrl: briefing.audio_url }} />
+            duration: briefing.duration, audioUrl: getBriefingAudioUrl(briefing.id) }} />
         </div>
         <div className="min-w-0 space-y-3">
           <p className="text-sm text-muted-foreground">Edition: {briefing.briefing_date} · AI-generated briefing</p>

@@ -1,3 +1,4 @@
+import { getBriefingAudioUrl } from '@/lib/briefings/audio-url';
 import { LockKeyhole } from 'lucide-react';
 import Link from 'next/link';
 import { SectionHeader } from '@/components/app/section-header';
@@ -6,7 +7,6 @@ import { AppContainer } from '@/components/layout/app-container';
 import { PlaySelectedTopics } from '@/components/player/play-selected-topics';
 import { TopicCard } from '@/components/topics/topic-card';
 import {
-  type CatalogueTopic,
   FREE_CATALOGUE_DURATION_SECONDS,
   isFreeCatalogueLanguage,
   normalizeCatalogueTopics,
@@ -30,7 +30,7 @@ export default async function ForYouPage() {
   const language = isFreeCatalogueLanguage(profile.preferred_language)
     ? profile.preferred_language
     : 'English';
-  const isFree = profile.plan === 'free';
+  const isPaid = profile.plan === 'paid';
   const [catalogue, personalized] = await Promise.all([
     selectedTopics.length
       ? getDailyCatalogue({
@@ -40,25 +40,20 @@ export default async function ForYouPage() {
         date,
       })
       : [],
-    !isFree && selectedTopics.length
-      ? getPersonalizedEdition(profile.id, selectedTopics, profile.preferred_language, date)
+    isPaid
+      ? getPersonalizedEdition(profile.id, date)
       : undefined,
   ]);
 
-  const playable = catalogue.flatMap(({ topic, briefing, isFallback }) =>
+  const tracks = catalogue.flatMap(({ topic, briefing }) =>
     briefing?.audio_url ? [{
-      isFallback,
-      track: {
-        id: briefing.id,
-        title: briefing.title,
-        category: `${topic} · ${language}`,
-        duration: briefing.duration,
-        audioUrl: briefing.audio_url,
-      },
+      id: briefing.id,
+      title: briefing.title,
+      category: `${topic} · ${language}`,
+      duration: briefing.duration,
+      audioUrl: getBriefingAudioUrl(briefing.id),
     }] : []
   );
-  const tracks = playable.map(({ track }) => track);
-  const todayTracks = playable.filter(({ isFallback }) => !isFallback).map(({ track }) => track);
 
   return (
     <AppContainer className="space-y-10 py-8">
@@ -69,37 +64,33 @@ export default async function ForYouPage() {
 
       <section className="space-y-4">
         <SectionHeader title="Your daily briefing" />
-        {personalized?.audio_url ? (
+        {personalized?.status === 'ready' && personalized.audio_url ? (
           <BriefingCard
             id={personalized.id}
             title={personalized.title}
-            category={personalized.language}
+            category={`${personalized.topics.join(' · ')} · ${personalized.language}`}
             duration={personalized.duration}
-            audioUrl={personalized.audio_url}
+            audioUrl={getBriefingAudioUrl(personalized.id)}
           />
         ) : (
-          <div className="space-y-4 rounded-3xl border border-border bg-surface p-6">
-            {isFree ? (
+          <div className="space-y-4 rounded-3xl border border-premium/30! bg-surface p-6">
+            {!isPaid ? (
               <p className="flex items-center gap-2 text-sm text-premium">
                 <LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />
-                Personalized daily briefings are available on paid plans.
+                Personalized daily briefings are included with Paid.
               </p>
             ) : selectedTopics.length === 0 ? (
               <p className="text-sm text-muted-foreground">Choose topics to build your daily briefing.</p>
-            ) : todayTracks.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Today’s briefing is unavailable. Check your topics below for previous editions.</p>
             ) : (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  Listen to today’s available editions in your topic order.
-                </p>
-                <PlaySelectedTopics
-                  tracks={todayTracks}
-                  selectedCount={selectedTopics.length}
-                  label="Play today’s briefing"
-                />
-              </>
+              <p className="text-sm text-muted-foreground">
+                {personalized?.status === 'failed' || personalized?.status === 'ready'
+                  ? 'Today’s personalized briefing is unavailable.'
+                  : personalized
+                    ? 'Today’s personalized briefing is being prepared.'
+                    : 'Your next personalized briefing is scheduled for the daily 5:00 AM IST run.'}
+              </p>
             )}
+            {isPaid && <Link href="/account" className="text-sm text-premium hover:underline">Edit briefing preferences</Link>}
           </div>
         )}
       </section>
@@ -136,29 +127,18 @@ export default async function ForYouPage() {
   );
 }
 
-async function getPersonalizedEdition(
-  userId: string,
-  selectedTopics: readonly CatalogueTopic[],
-  language: string,
-  date: Date,
-) {
+async function getPersonalizedEdition(userId: string, date: Date) {
   const supabase = await createClient();
   const { data, error } = await supabase.from('briefings')
-    .select('id, title, language, duration, audio_url, topics')
+    .select('id, title, language, duration, audio_url, topics, status')
     .eq('user_id', userId)
     .eq('scope', 'personalized')
     .eq('briefing_date', getIndiaDateKey(date))
-    .eq('language', language)
-    .eq('status', 'ready')
-    .not('audio_url', 'is', null)
-    .order('generated_at', { ascending: false, nullsFirst: false })
-    .order('id');
+    .order('created_at', { ascending: false })
+    .order('id')
+    .limit(1)
+    .maybeSingle();
 
   if (error) throw error;
-
-  return data.find(({ topics, audio_url: audioUrl }) => {
-    const editionTopics = normalizeCatalogueTopics(topics);
-    return audioUrl && editionTopics.length === selectedTopics.length
-      && selectedTopics.every((topic) => editionTopics.includes(topic));
-  });
+  return data;
 }

@@ -26,14 +26,5 @@ export async function uploadAudio(
     await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
   }
 
-  const {
-    data: publicUrlData,
-  } =
-    adminClient.storage
-      .from('briefings')
-      .getPublicUrl(
-        fileName
-      );
-
-  return publicUrlData.publicUrl;
+  return fileName;
 }

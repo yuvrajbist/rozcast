@@ -12,7 +12,7 @@ import {
   generateBriefingEvent,
 } from '@/inngest/events';
 import { buildBriefingCacheIdentity } from '@/lib/briefings/cache-key';
-import { ensureSharedBriefing } from '@/lib/briefings/ensure-shared-briefing';
+import { ensureBriefing } from '@/lib/briefings/ensure-briefing';
 
 export const generateDailyCatalogue = inngest.createFunction(
   {
@@ -37,7 +37,7 @@ export const generateDailyCatalogue = inngest.createFunction(
             date: new Date(catalogueDate),
           });
 
-          const { briefing, shouldGenerate } = await ensureSharedBriefing({
+          const { briefing, shouldGenerate } = await ensureBriefing({
             identity,
             title: `${topic} Daily Briefing`,
           });

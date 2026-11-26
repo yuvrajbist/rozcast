@@ -148,7 +148,7 @@ export type Database = {
           gender: string | null;
           id: string;
           onboarding_completed: boolean;
-          plan: 'free' | 'standard' | 'paid';
+          plan: 'free' | 'paid';
           preferred_duration: string;
           preferred_language: string;
           preferred_topics: string[];
@@ -163,7 +163,7 @@ export type Database = {
           gender?: string | null;
           id: string;
           onboarding_completed?: boolean;
-          plan?: 'free' | 'standard' | 'paid';
+          plan?: 'free' | 'paid';
           preferred_duration?: string;
           preferred_language?: string;
           preferred_topics?: string[];

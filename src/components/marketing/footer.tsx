@@ -1,3 +1,4 @@
+import { FREE_CATALOGUE_LANGUAGES } from '@/constants/catalogue';
 import { MarketingContainer } from '@/components/layout/marketing-container';
 
 export function Footer() {
@@ -36,7 +37,7 @@ export function Footer() {
                         </h4>
 
                         <div className="flex flex-wrap gap-2">
-                            {['English', 'Hindi', 'Hinglish'].map(
+                            {FREE_CATALOGUE_LANGUAGES.map(
                                 (language) => (
                                     <div
                                         key={language}

@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { z } from 'zod';
 
+import { getBriefingAudioUrl } from '@/lib/briefings/audio-url';
 import type { BriefingAudio } from '@/types/audio';
 
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5] as const;
@@ -15,7 +16,7 @@ const savedQueueSchema = z.object({
     title: z.string(),
     category: z.string(),
     duration: z.number(),
-    audioUrl: z.url({ protocol: /^https?$/ }),
+    audioUrl: z.string(),
   })),
   queueIndex: z.number().int().nonnegative(),
 });
@@ -252,7 +253,11 @@ export const useAudioStore =
         try {
           const saved = savedQueueSchema.safeParse(JSON.parse(window.localStorage.getItem(queueKey) ?? 'null'));
           if (saved.success) {
-            const { queue, queueIndex } = saved.data;
+            const { queueIndex } = saved.data;
+            const queue = saved.data.queue.map((track) => ({
+              ...track,
+              audioUrl: getBriefingAudioUrl(track.id),
+            }));
             const active = queue[queueIndex];
             const { currentTrack } = get();
             if (active && (!currentTrack || currentTrack.id === active.id)) {

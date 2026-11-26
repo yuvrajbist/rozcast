@@ -67,7 +67,7 @@ export function HeroSection() {
               <div className="space-y-6">
                 {/* Cover */}
                 <div className="relative h-44 overflow-hidden rounded-2xl bg-card">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-premium/10" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-card" />
 
                   {/* Waveform */}
                   <div className="absolute bottom-5 left-0 flex w-full items-end justify-center gap-1 px-6">

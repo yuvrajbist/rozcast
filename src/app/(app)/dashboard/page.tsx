@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { getBriefingAudioUrl } from '@/lib/briefings/audio-url';
 import { LockKeyhole } from 'lucide-react';
 import { AppContainer } from '@/components/layout/app-container';
 import { SectionHeader } from '@/components/app/section-header';
@@ -34,7 +36,7 @@ export default async function DashboardPage() {
         title: briefing.title,
         category: `${topic} · ${language}`,
         duration: briefing.duration,
-        audioUrl: briefing.audio_url,
+        audioUrl: getBriefingAudioUrl(briefing.id),
       },
     }];
   });
@@ -43,7 +45,7 @@ export default async function DashboardPage() {
     .filter(({ topic }) => selectedTopics.includes(topic))
     .map(({ track }) => track);
   const allTracks = availableTracks.map(({ track }) => track);
-  const isFree = profile.plan === 'free';
+  const isFree = profile.plan !== 'paid';
   const currentDate = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata', weekday: 'long', month: 'long', day: 'numeric',
   }).format(new Date());
@@ -62,7 +64,7 @@ export default async function DashboardPage() {
 
       <section className="space-y-4">
         <SectionHeader title="Daily Briefings" />
-        <div className="space-y-3 rounded-3xl border border-white/5 bg-surface p-6">
+        <div className="space-y-3 rounded-3xl border border-premium/30! bg-surface p-6">
           <div className="flex items-center gap-2 text-sm text-premium">
             {isFree && <LockKeyhole aria-hidden="true" className="h-4 w-4" />}
             <span>{isFree ? 'Locked · Premium feature' : 'Personalized daily briefing'}</span>
@@ -70,8 +72,9 @@ export default async function DashboardPage() {
           <p className="text-sm text-muted-foreground">
             {isFree
               ? 'Personalized daily briefings are reserved for paid plans. Listen to free audio by topic below.'
-              : 'Personalized daily briefings are coming soon. Topic audio is available below.'}
+              : 'Listen to your personalized daily briefing on For You.'}
           </p>
+          {!isFree && <Link href="/for-you" className="text-sm text-premium hover:underline">Open For You</Link>}
         </div>
       </section>
 

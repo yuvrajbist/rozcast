@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   DAILY_CATALOGUE_TOPICS,
+  PERSONALIZED_DURATIONS,
+  getPersonalizedDuration,
   FREE_CATALOGUE_LANGUAGES,
   isFreeCatalogueLanguage,
   normalizeCatalogueTopics,
@@ -13,7 +15,7 @@ import { updateAccountDetails } from '@/features/auth/update-account-details';
 import type { Database } from '@/types/database';
 
 type Profile = Pick<Database['public']['Tables']['profiles']['Row'],
-  'full_name' | 'gender' | 'preferred_language' | 'preferred_topics' | 'preferred_duration'
+  'plan' | 'full_name' | 'gender' | 'preferred_language' | 'preferred_topics' | 'preferred_duration'
 >;
 
 export function AccountDetailsForm({ profile, saved }: { profile: Profile; saved: boolean }) {
@@ -69,7 +71,16 @@ export function AccountDetailsForm({ profile, saved }: { profile: Profile; saved
               ))}
             </div>
           </fieldset>
-          <p className="text-sm text-muted-foreground">Target duration {profile.preferred_duration}</p>
+          {profile.plan === 'paid' && (
+            <label className="block space-y-2 rounded-xl border border-premium/30! bg-premium/5 p-3 text-sm">
+              <span className="font-medium text-premium">Daily briefing length</span>
+              <select name="duration" defaultValue={getPersonalizedDuration(profile.preferred_duration)}
+                className="block w-full rounded-md border border-premium/30! bg-background px-3 py-2 focus-visible:outline-2 focus-visible:outline-premium">
+                {PERSONALIZED_DURATIONS.map((option) => <option key={option}>{option}</option>)}
+              </select>
+              <span className="block text-muted-foreground">Changes apply to the next scheduled briefing.</span>
+            </label>
+          )}
         </fieldset>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {saved && !error && !pending && (

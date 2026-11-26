@@ -19,6 +19,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const preference = resolveRegionPreference(metadata, await headers(), process.env.VERCEL === '1');
   const { saved } = await searchParams;
   const accountDetails = {
+    plan: profile.plan,
     full_name: profile.full_name,
     gender: profile.gender,
     preferred_language: profile.preferred_language,
@@ -28,7 +29,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const details = [
     ['Email', user.email ?? 'Not provided'],
     ['Email verification', user.email_confirmed_at ? 'Verified' : 'Not verified'],
-    ['Plan', profile.plan === 'free' ? 'Free' : profile.plan === 'standard' ? 'Standard' : 'Paid'],
+    ['Plan', profile.plan === 'paid' ? 'Paid' : 'Free'],
     ['Account role', user.app_metadata?.role === 'admin' ? 'Administrator' : 'Member'],
     ['Member since', new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(user.created_at))],
   ];
@@ -43,7 +44,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <dl className="space-y-4">
           {details.map(([label, value]) => <div key={label} className="space-y-1">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="break-words text-sm">{value}</dd>
+            <dd className={label === 'Plan' && profile.plan === 'paid' ? 'break-words text-sm font-semibold text-premium' : 'break-words text-sm'}>{value}</dd>
           </div>)}
         </dl>
       </section>

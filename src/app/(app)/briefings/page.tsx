@@ -78,7 +78,7 @@ export default async function BriefingsPage({
                         <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
                         {editionDate.format(new Date(edition.briefing_date))}
                       </time>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-premium/30 bg-premium/10 px-2.5 py-1 text-premium">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20! bg-foreground/5 px-2.5 py-1 text-foreground">
                         <Clock3 aria-hidden="true" className="size-4 shrink-0" />
                         {Math.floor(edition.duration / 60)} min
                       </span>

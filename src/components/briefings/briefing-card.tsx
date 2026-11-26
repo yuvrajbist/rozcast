@@ -26,10 +26,10 @@ export function BriefingCard({
     );
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-white/5 bg-surface">
+    <div className="overflow-hidden rounded-[2rem] border border-premium/30! bg-surface">
       {/* Thumbnail */}
       <div className="relative h-40 bg-card">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-premium/10" />
+        <div className="absolute inset-0 bg-gradient-to-br from-premium/20 via-transparent to-premium/10" />
 
         <button
           onClick={() => {
@@ -44,7 +44,7 @@ export function BriefingCard({
             router.push(`/player?id=${encodeURIComponent(id)}`);
           }}
           aria-label={`Play ${title}`}
-          className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary"
+          className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full bg-premium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-premium"
         >
           <Play
             className="ml-0.5 h-5 w-5 text-black"
@@ -60,7 +60,7 @@ export function BriefingCard({
             {category}
           </div>
 
-          <h3 className="line-clamp-2 text-lg font-medium text-foreground">
+          <h3 className="line-clamp-2 text-lg font-medium text-premium">
             {title}
           </h3>
         </div>

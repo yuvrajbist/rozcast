@@ -53,7 +53,9 @@ RULES:
 - Avoid robotic phrasing.
 - Make it feel like a premium morning podcast.
 - Language: ${language}
-- Target duration: ${duration}
+- Target duration: ${duration}, approximately ${parseInt(duration, 10) * 140} spoken words.
+- Cover every selected topic represented by the supplied headlines.
+- For longer editions, explain the supplied facts in more depth without inventing details.
 - Topics: ${topics.join(', ')}
 - Briefly cover each of the ${articles.length} supplied articles within the target duration. Do not invent additional stories.
 

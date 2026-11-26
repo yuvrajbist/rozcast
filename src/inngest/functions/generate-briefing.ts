@@ -9,7 +9,7 @@ import { saveBriefing } from '@/lib/briefings/save-briefing';
 
 import { generateBriefingScript } from '@/lib/ai/generate-briefing-script';
 
-import { generateAudio } from '@/lib/audio/generate-audio';
+import { generateAudio, splitDialogue } from '@/lib/audio/generate-audio';
 
 import { uploadAudio } from '@/lib/storage/upload-audio';
 import { buildBriefingAudioPath } from '@/lib/briefings/cache-key';
@@ -75,13 +75,32 @@ export const generateBriefing =
 
       const existing = await step.run('check-existing-edition', async () => {
         const { data, error } = await adminClient.from('briefings')
-          .select('id, status, audio_url').eq('id', briefingId)
+          .select('id, status, audio_url, scope, user_id').eq('id', briefingId)
           .eq('cache_key', cacheKey).single();
         if (error) throw error;
         return data;
       });
       if (existing.status === 'ready' && existing.audio_url) {
         return { success: true, briefingId, reused: true };
+      }
+
+      if (existing.scope === 'personalized' && existing.user_id) {
+        const ownerId = existing.user_id;
+        const paid = await step.run('verify-paid-plan', async () => {
+          const { data, error } = await adminClient.from('profiles')
+            .select('plan').eq('id', ownerId).maybeSingle();
+          if (error) throw error;
+          return data?.plan === 'paid';
+        });
+        if (!paid) {
+          await step.run('cancel-unentitled-briefing', async () => {
+            const { error } = await adminClient.from('briefings')
+              .update({ status: 'failed', error_message: 'Paid plan required.' })
+              .eq('id', briefingId).neq('status', 'ready');
+            if (error) throw error;
+          });
+          return { success: false, briefingId };
+        }
       }
 
       await step.run('mark-generating', async () => {
@@ -110,14 +129,13 @@ export const generateBriefing =
           async (): Promise<
             NewsArticle[]
           > => {
-            const fetchedArticles =
-              await fetchNews(
-                topics
-              );
-
-            const uniqueArticles = deduplicateArticles(
-              fetchedArticles
-            );
+            const byTopic = await Promise.all(topics.map((topic) => fetchNews([topic])));
+            const roundRobin = Array.from(
+              { length: Math.max(...byTopic.map((items) => items.length)) },
+              (_, index) => byTopic.flatMap((items) => items[index] ? [items[index]] : []),
+            ).flat();
+            const uniqueArticles = deduplicateArticles(roundRobin)
+              .slice(0, Math.max(12, event.data.durationSeconds / 60));
             if (uniqueArticles.length === 0) {
               throw new Error('No valid news articles available for this edition.');
             }
@@ -181,28 +199,26 @@ export const generateBriefing =
        * STEP 4
        * Generate audio and upload
        */
-      const audioUrl =
-        await step.run(
-          'generate-audio',
-          async () => {
-            const audioStream =
-              await generateAudio(
-                script
-              );
+      const chunks = splitDialogue(script);
+      const audioPath = buildBriefingAudioPath(cacheKey);
+      const partPaths: string[] = [];
+      for (const [index, chunk] of chunks.entries()) {
+        const path = chunks.length === 1 ? audioPath : `parts/${briefingId}/${index}.mp3`;
+        partPaths.push(await step.run(`generate-audio-part-${index}`, async () =>
+          uploadAudio(await generateAudio(chunk), path)
+        ));
+      }
 
-            const audioBlob =
-              await new Response(
-                audioStream
-              ).blob();
-
-            if (audioBlob.size === 0) throw new Error('Audio provider returned empty audio.');
-
-            return uploadAudio(
-              audioBlob,
-              buildBriefingAudioPath(cacheKey)
-            );
-          }
-        );
+      const audioUrl = chunks.length === 1 ? partPaths[0] : await step.run('assemble-audio', async () => {
+        const bucket = adminClient.storage.from('briefings');
+        const blobs = [];
+        for (const path of partPaths) {
+          const { data, error } = await bucket.download(path);
+          if (error) throw error;
+          blobs.push(data);
+        }
+        return uploadAudio(new Blob(blobs, { type: 'audio/mpeg' }), audioPath);
+      });
       /**
        * STEP 5
        * Save briefing
@@ -217,7 +233,7 @@ export const generateBriefing =
               cacheKey,
 
               title:
-                `${topics.join(' & ')} Daily Briefing`,
+                existing.scope === 'personalized' ? 'Your Daily Briefing' : `${topics.join(' & ')} Daily Briefing`,
 
               summary:
                 'AI generated morning summary',
@@ -254,6 +270,13 @@ export const generateBriefing =
             });
           }
         );
+
+      if (chunks.length > 1) {
+        await step.run('remove-staged-audio', async () => {
+          const { error } = await adminClient.storage.from('briefings').remove(partPaths);
+          if (error) console.error('Unable to remove staged briefing audio', error.message);
+        });
+      }
 
       return {
         success: true,
