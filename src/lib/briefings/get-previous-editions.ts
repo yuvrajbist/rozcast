@@ -8,6 +8,9 @@ import { createClient } from '@/lib/supabase/server';
 
 export const PREVIOUS_EDITION_LIMIT = 14;
 
+const TRANSCRIPT_PREVIEW_LENGTH = 360;
+const transcriptSegmenter = new Intl.Segmenter();
+
 export async function getPreviousEditions(
   topic: CatalogueTopic,
   language: FreeCatalogueLanguage,
@@ -15,7 +18,7 @@ export async function getPreviousEditions(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('briefings')
-    .select('id, title, briefing_date, duration')
+    .select('id, title, briefing_date, duration, script')
     .eq('scope', 'shared')
     .eq('status', 'ready')
     .eq('language', language)
@@ -31,5 +34,24 @@ export async function getPreviousEditions(
 
   if (error) throw error;
 
-  return data;
+  return data.map(({ script, ...edition }) => ({
+    ...edition,
+    transcriptPreview: getTranscriptPreview(script),
+  }));
+}
+
+function getTranscriptPreview(script: string | null) {
+  const text = script?.replace(/^\s*(?:ALEX|MAYA):[ \t]*/gm, '')
+    .replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+
+  let length = 0;
+  for (const { index } of transcriptSegmenter.segment(text)) {
+    if (length === TRANSCRIPT_PREVIEW_LENGTH) {
+      return `${text.slice(0, index).trimEnd()}...`;
+    }
+    length++;
+  }
+
+  return text;
 }

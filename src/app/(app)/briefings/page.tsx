@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { CalendarDays, Clock3, Play } from 'lucide-react';
 import Link from 'next/link';
 import { AppContainer } from '@/components/layout/app-container';
 import {
@@ -68,14 +68,26 @@ export default async function BriefingsPage({
                   className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 hover:border-primary"
                 >
                   <Play aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-2">
                     <h3 className="break-words font-medium">{edition.title}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      <time dateTime={edition.briefing_date}>
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                      <time
+                        dateTime={edition.briefing_date}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-primary"
+                      >
+                        <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
                         {editionDate.format(new Date(edition.briefing_date))}
                       </time>
-                      {' · '}{Math.floor(edition.duration / 60)} min
-                    </p>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-premium/30 bg-premium/10 px-2.5 py-1 text-premium">
+                        <Clock3 aria-hidden="true" className="size-4 shrink-0" />
+                        {Math.floor(edition.duration / 60)} min
+                      </span>
+                    </div>
+                    {edition.transcriptPreview && (
+                      <p dir="auto" className="break-words text-sm text-muted-foreground">
+                        {edition.transcriptPreview}
+                      </p>
+                    )}
                   </div>
                 </Link>
               </li>

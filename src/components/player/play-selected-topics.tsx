@@ -9,9 +9,11 @@ import type { BriefingAudio } from '@/types/audio';
 export function PlaySelectedTopics({
   tracks,
   selectedCount,
+  label = 'Play selected topics',
 }: {
   tracks: BriefingAudio[];
   selectedCount: number;
+  label?: string;
 }) {
   const playQueue = useAudioStore((state) => state.playQueue);
 
@@ -32,7 +34,7 @@ export function PlaySelectedTopics({
         onClick={() => playQueue(tracks)}
       >
         <ListMusic aria-hidden="true" />
-        Play selected topics
+        {label}
       </Button>
       <p className="text-sm text-muted-foreground">
         {tracks.length === 0

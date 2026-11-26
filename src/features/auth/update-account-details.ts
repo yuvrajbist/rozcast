@@ -54,5 +54,6 @@ export async function updateAccountDetails(
 
   revalidatePath('/account');
   revalidatePath('/dashboard');
+  revalidatePath('/for-you');
   redirect('/account?saved=details');
 }
