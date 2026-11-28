@@ -23,6 +23,7 @@ Existing options force a trade-off: great personalisation with robotic audio, or
 - **Curation and personalisation.** Mark headlines as interested or not interested; signals build a taste profile over time.
 - **WhatsApp clip sharing.** 30-second audio clips of any story (Paid tier).
 - **Offline fallback.** The most recently played briefing is saved once its full audio downloads. Open Offline listening to play it, seek, or resume after losing your connection. Signing out clears the saved audio.
+- **Briefing-ready notifications.** Paid listeners get an in-app alert when a daily briefing or regional news edition is ready.
 - **Installable PWA.** Rozcast offers installation after the first completed listen, with Add to Home Screen instructions on iPhone and iPad.
 
 ### Tiers

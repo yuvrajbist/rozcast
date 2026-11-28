@@ -2,18 +2,21 @@ import { BottomNavbar } from '@/components/navigation/bottom-navbar';
 import { MiniPlayer } from '@/components/player/mini-player';
 import { AudioProvider } from '@/components/player/audio-provider';
 import { LogoutButton } from '@/components/auth/logout-button';
+import { BriefingNotifications } from '@/components/briefings/briefing-notifications';
 import { ListeningTools } from '@/components/pwa/listening-tools';
 import Link from 'next/link';
 
 type AppShellProps = {
   children: React.ReactNode;
   isAdmin?: boolean;
+  isPaid: boolean;
   userId: string;
 };
 
 export function AppShell({
   children,
   isAdmin = false,
+  isPaid,
   userId,
 }: AppShellProps) {
   return (
@@ -24,6 +27,7 @@ export function AppShell({
           <BottomNavbar />
           {isAdmin && <Link href="/admin/catalogue" className="text-sm text-primary">Manage catalogue</Link>}
           <ListeningTools userId={userId} />
+          {isPaid && <BriefingNotifications userId={userId} />}
           <LogoutButton />
         </header>
         {children}

@@ -41,6 +41,24 @@ export type Database = {
         >;
         Relationships: [];
       };
+      briefing_notifications: {
+        Row: {
+          briefing_id: string;
+          user_id: string;
+          title: string;
+          created_at: string;
+          read_at: string | null;
+        };
+        Insert: {
+          briefing_id: string;
+          user_id: string;
+          title: string;
+          created_at?: string;
+          read_at?: string | null;
+        };
+        Update: { read_at?: string };
+        Relationships: [];
+      };
       briefing_requests: {
         Row: {
           briefing_id: string | null;

@@ -25,5 +25,5 @@ export default async function AppLayout({
 		redirect('/onboarding');
 	}
 
-  return <AppShell userId={user.id} isAdmin={user.app_metadata?.role === 'admin'}>{children}</AppShell>;
+  return <AppShell userId={user.id} isPaid={profile.plan === 'paid'} isAdmin={user.app_metadata?.role === 'admin'}>{children}</AppShell>;
 }
