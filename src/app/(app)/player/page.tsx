@@ -2,8 +2,12 @@ import { getBriefingAudioUrl } from '@/lib/briefings/audio-url';
 import Link from 'next/link';
 import { AppContainer } from '@/components/layout/app-container';
 import { BriefingPlayer } from '@/components/player/briefing-player';
+import { DailyTopicFeedback } from '@/components/briefings/daily-topic-feedback';
+import { normalizeCatalogueTopics } from '@/constants/catalogue';
 import { ROZCAST_VOICES } from '@/constants/voices';
+import { getProfile } from '@/features/auth/get-profile';
 import { parseDialogue } from '@/lib/audio/parse-dialogue';
+import { getTopicFeedback, isPersonalizedDailyBriefing } from '@/lib/briefings/topic-feedback';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function PlayerPage({ searchParams }: {
@@ -25,6 +29,12 @@ export default async function PlayerPage({ searchParams }: {
     .order('sort_order');
   if (articlesError) throw articlesError;
 
+  const profile = isPersonalizedDailyBriefing(briefing) ? await getProfile() : null;
+  const topics = profile?.plan === 'paid' && profile.id === briefing.user_id
+    ? normalizeCatalogueTopics(briefing.topics)
+    : [];
+  const feedback = topics.length && profile ? await getTopicFeedback(profile.id, topics) : null;
+
   return (
     <AppContainer className="py-3 sm:py-5">
       <div data-player-page className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
@@ -35,6 +45,16 @@ export default async function PlayerPage({ searchParams }: {
         </div>
         <div className="min-w-0 space-y-3">
           <p className="text-sm text-muted-foreground">Edition: {briefing.briefing_date} · AI-generated briefing</p>
+          {feedback && (
+            <section className="space-y-3 rounded-2xl border border-premium/30 p-4">
+              <h2 className="font-heading text-xl">Tune your daily briefing</h2>
+              <p className="text-sm text-muted-foreground">Your choices shape how much coverage each topic gets in future daily briefings.</p>
+              {topics.map((topic) => (
+                <DailyTopicFeedback key={`${briefing.id}:${topic}`} briefingId={briefing.id}
+                  topic={topic} choice={feedback.get(topic) ?? null} />
+              ))}
+            </section>
+          )}
           <BriefingTranscript key={`transcript-${briefing.id}`} script={briefing.script} />
           <details key={`articles-${briefing.id}`} open className="rounded-2xl border border-border">
             <summary className="cursor-pointer rounded-2xl px-4 py-3 font-heading text-xl focus-visible:outline-2 focus-visible:outline-primary">

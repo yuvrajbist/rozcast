@@ -14,10 +14,12 @@ import { generateAudio, splitDialogue } from '@/lib/audio/generate-audio';
 
 import { uploadAudio } from '@/lib/storage/upload-audio';
 import { buildBriefingAudioPath } from '@/lib/briefings/cache-key';
+import { getTopicFeedback, isPersonalizedDailyBriefing } from '@/lib/briefings/topic-feedback';
 import { adminClient } from '@/lib/supabase/admin';
 
 type NewsArticle = {
   title: string;
+  topic?: string;
 
   description?: string;
 
@@ -121,6 +123,7 @@ export const generateBriefing =
       }
 
       const regionName = getIndiaRegionName(region);
+      const personalizedDaily = isPersonalizedDailyBriefing({ ...existing, cache_key: cacheKey });
       if ((region !== undefined || cacheKey.startsWith('regional:')) &&
           (!region || !regionName || existing.scope !== 'personalized' || !existing.user_id ||
             !cacheKey.startsWith('regional:'))) {
@@ -154,14 +157,25 @@ export const generateBriefing =
           async (): Promise<
             NewsArticle[]
           > => {
+            const feedback = personalizedDaily && existing.user_id
+              ? await getTopicFeedback(existing.user_id, topics)
+              : null;
             const byTopic = region
               ? [await fetchRegionalNews(region)]
               : await Promise.all(topics.map((topic) => fetchNews([topic])));
-            const roundRobin = Array.from(
-              { length: Math.max(...byTopic.map((items) => items.length)) },
-              (_, index) => byTopic.flatMap((items) => items[index] ? [items[index]] : []),
-            ).flat();
-            const uniqueArticles = deduplicateArticles(roundRobin)
+            const candidates = byTopic.flatMap((items, topicIndex) => {
+              const topic = topics[topicIndex];
+              const choice = feedback?.get(topic);
+              const weight = choice === 'interested' ? 2 : choice === 'not_interested' ? 0.5 : 1;
+              return items.map((article, index) => ({
+                article: personalizedDaily ? { ...article, topic } : article,
+                round: index / weight,
+                weight,
+              }));
+            });
+            // Give each topic a first slot, then fill the brief at the preferred rates.
+            candidates.sort((a, b) => a.round - b.round || b.weight - a.weight);
+            const uniqueArticles = deduplicateArticles(candidates.map(({ article }) => article))
               .slice(0, Math.max(12, event.data.durationSeconds / 60));
             if (uniqueArticles.length === 0) {
               throw new Error('No valid news articles available for this edition.');
@@ -169,6 +183,9 @@ export const generateBriefing =
             return uniqueArticles;
           }
         );
+      const coveredTopics = personalizedDaily && articles.some((article) => article.topic)
+        ? topics.filter((topic) => articles.some((article) => article.topic === topic))
+        : topics;
 
       if (existing.scope === 'personalized') {
         await step.run('progress-news-fetched', () => saveProgress(25));
@@ -210,7 +227,7 @@ export const generateBriefing =
               duration:
                 event.data.duration,
 
-              topics: regionName ? [`Regional news from ${regionName}`] : topics,
+              topics: regionName ? [`Regional news from ${regionName}`] : coveredTopics,
 
               articles:
                 summarizedArticles.map(
@@ -289,7 +306,7 @@ export const generateBriefing =
 
               language,
 
-              topics,
+              topics: coveredTopics,
 
               audioUrl,
 
