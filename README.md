@@ -1,220 +1,92 @@
-# 🎙 NewsPodcast
+# Rozcast
 
-**Your morning news, as a radio show.**
+Rozcast turns news into short, two-voice audio briefings for listeners in India. An anchor and a correspondent cover headlines and short summaries. Listeners can read the transcript and open the source articles from the player.
 
-NewsPodcast is an AI-powered personalised news briefing app built for India. It turns the day's top stories into a short audio podcast, voiced as a conversation between an anchor and a correspondent, in your language, on your topics, ready at 5 AM.
+## Plans
 
-It ships as a **Progressive Web App**: installable on Android from the browser, with no Play Store listing needed.
+| Feature | Free | Paid |
+| --- | --- | --- |
+| Shared topic catalogue | Five-minute English editions | Included |
+| Personalized daily briefing | — | On demand, based on selected topics |
+| Regional News | — | On demand, based on a saved Indian state or union territory |
+| On-demand settings | — | English or Hindi, with separate 5-, 10-, or 30-minute settings for daily and regional briefings |
+| Topic feedback | — | Mark topics as interested or not interested in personalized daily briefings |
+| Generation status and notifications | — | Generation progress and an in-app notification when an on-demand edition is ready |
 
-> **Status:** V2, active development. Authentication, onboarding, the generation pipeline, and the scheduled Free catalogue are implemented. The product is not production-ready yet.
+The marketing page displays ₹999/month for Paid. Paid features are gated by the account's plan. Checkout and recurring billing are pending.
 
----
+## Listening
 
-## Why
+- **Topic catalogue.** Browse India, Business & Markets, Technology, Cricket & Sports, World, Bollywood & Entertainment, and Science. A completed edition from yesterday can play while today's is unavailable.
+- **Playback.** Read transcripts, browse previous editions, change speed (0.75×, 1×, 1.25×, or 1.5×), and resume from a saved position. The topic queue supports continuous playback and lets listeners jump to an edition.
+- **PWA and offline listening.** Rozcast offers installation after the first completed listen on supported browsers and shows Add to Home Screen instructions on iPhone and iPad. Once the full audio file has downloaded, the most recently played briefing is available from Offline listening. Signing out clears the saved audio.
+- **Accounts.** Sign up with email verification, recover a password, edit account details and preferences, or delete the account.
 
-Existing options force a trade-off: great personalisation with robotic audio, or good narration with shallow personalisation and weak language support. NewsPodcast aims to combine both, with native Indian context: English, Hindi and Hinglish, Indian news sources, and a UI designed for low-light commutes.
+## Generation
 
-## Features
+### Scheduled catalogue
 
-- **Two-voice dialogue briefings.** Anchor plus correspondent, so it sounds like radio rather than a text-to-speech readout.
-- **7 topics:** India, Business & Markets, Technology, Cricket & Sports, World, Bollywood & Entertainment, Science.
-- **Free daily catalogue:** 5-minute English editions generated for every topic each morning.
-- **Future paid formats:** 10-minute, 30-minute, and Hinglish editions remain on the roadmap.
-- **Curation and personalisation.** Mark headlines as interested or not interested; signals build a taste profile over time.
-- **WhatsApp clip sharing.** 30-second audio clips of any story (Paid tier).
-- **Offline fallback.** The most recently played briefing is saved once its full audio downloads. Open Offline listening to play it, seek, or resume after losing your connection. Signing out clears the saved audio.
-- **Briefing-ready notifications.** Paid listeners get an in-app alert when a daily briefing or regional news edition is ready.
-- **Installable PWA.** Rozcast offers installation after the first completed listen, with Add to Home Screen instructions on iPhone and iPad.
+Inngest starts the shared catalogue job daily at **5:00 AM IST**. It queues missing editions for the seven topics at five minutes each in English. Each edition becomes playable when its audio is ready.
 
-### Tiers
+### Paid editions
 
-| Feature | Free | Standard (₹299/mo) | Paid (₹999/mo) |
-| --- | --- | --- | --- |
-| Lengths | 5 min | 5 + 10 min | 5 + 10 + 30 min |
-| Languages | English | English | English + Hindi for on-demand briefings |
-| Voice | Multilingual v2 | Multilingual v2 | ElevenLabs v3 Dialogue |
-| Curation | None | Passive (post-listen) | Active (from 7 PM prior evening) |
-| Briefing | Pre-cached | Pre-cached | Custom, generated on demand |
-| Ads | Loading-screen ad + sponsor | Sponsor only | None |
-| WhatsApp clips | No | No | Yes |
+Paid listeners request Daily Briefings and Regional News from **For You**. GNews supplies English source articles for both narration languages. Five-minute editions use up to 12 deduplicated articles. Ten- and thirty-minute paid editions use up to 24 and 36, respectively. The number available depends on the news results.
 
-## Tech Stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | Next.js (App Router), Tailwind CSS, SWR |
-| PWA | Service worker + web manifest |
-| Backend | Next.js API Routes (serverless) on Vercel Pro |
-| Background jobs | Inngest |
-| Database + Auth | Supabase (PostgreSQL, Row Level Security, Supabase Auth) |
-| News data | GNews API |
-| Script generation | OpenAI GPT-4.1-mini |
-| Text-to-speech | ElevenLabs (v3 Dialogue + Multilingual v2) |
-| Audio storage | Supabase Storage (R2 migration planned) |
-| Analytics | PostHog |
-
-## Architecture
+For personalized daily briefings, the latest feedback for each selected topic affects how many of its articles are prioritized in future editions. Feedback is stored in `curation_events`.
 
 ### Audio pipeline
 
-Each briefing runs as a multi-step Inngest job with automatic retries:
+1. Claim or reuse an edition using its cache key.
+2. Fetch, rank, and deduplicate GNews articles.
+3. Generate and validate a two-speaker script with GPT-4.1-mini.
+4. Synthesize the script with ElevenLabs v3 Dialogue. Longer scripts are split into chunks and assembled into one MP3.
+5. Store the audio in the Supabase Storage `briefings` bucket and mark the edition ready. Paid on-demand editions also generate an in-app notification.
 
-1. **Fetch.** Query GNews for the topic, keep the top 8–10 articles, deduplicate.
-2. **Script.** GPT-4o-mini writes a two-voice dialogue script for the requested length and language.
-3. **Sponsor insert.** Prepend a 20-second sponsor read if a slot is active.
-4. **Voice.** ElevenLabs synthesises the script with speaker labels.
-5. **Upload.** Store the MP3 at a deterministic `/{date}/{language}/{length}/{topic}.mp3` path.
-6. **Record.** Write the URL and metadata to the Supabase `briefings` table.
-7. **Cache key.** Write the cache key so later requests skip steps 1–6.
+## Tech stack
 
-### Scheduled daily catalogue
-
-At 5:00 AM IST, an Inngest cron function creates the bounded Free catalogue and fans out one generation event for each topic. The current catalogue contains seven five-minute English editions. Users play completed catalogue audio immediately rather than triggering TTS and waiting. If today’s edition is unavailable, the dashboard can serve the previous day’s completed edition.
-
-### Paid custom briefings
-
-Paid users request personalized daily briefings and regional news on demand from For You. Regional news uses the account’s saved region.
-
-### Personalisation data
-
-Every curation interaction is stored as a row in `curation_events`:
-
-```
-user_id, article_id, topic, source, action, timestamp
-```
-
-`action` is one of `interested`, `not_interested`, `listened`, `skipped`. Derived scores (topic affinity, source preference, story-type preference) feed future briefing selection. Taste profiles and feature flags live in JSONB columns. Meaningful signal appears at about 30 sessions, a strong profile at about 90.
-
-Core tables: `profiles`, `briefings`, `articles`, `briefing_requests`, and `curation_events`. User data and shared catalogue access are protected with Row Level Security.
-
-## Design
-
-The UI follows a **Dark Editorial** direction: audio-first, warm dark surfaces, and newspaper-style typography.
-
-| Role | Hex |
+| Layer | Technology |
 | --- | --- |
-| App background | `#0D0F14` |
-| Surface | `#161922` |
-| Card | `#1E222D` |
-| Amber (primary action, Free/Standard) | `#F5A623` |
-| Teal (Paid-only features) | `#2DD4BF` |
-| Text primary | `#F0EDE6` |
+| App | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS, shadcn/ui |
+| Client state | Zustand for playback and SWR for notifications |
+| Background jobs | Inngest |
+| Database, auth, and audio storage | Supabase PostgreSQL with Row Level Security, Supabase Auth, and Supabase Storage |
+| News, script, and voice | GNews, OpenAI GPT-4.1-mini, ElevenLabs v3 Dialogue |
+| PWA | Next.js web manifest and a service worker |
 
-- **Typefaces:** DM Serif Display (headlines) and Sora (all UI text).
-- **Colour rule:** amber for Free and Standard features, teal exclusively for Paid.
-- **Signature element:** an animated waveform on the player.
-- **Mobile target:** 390px viewport, 44×44pt minimum touch targets, WCAG AA contrast.
+## Local setup
 
-Full details are in the [UI Design Specification](docs/NewsPodcast_V2_UI_Design_Spec.docx).
-
-## Getting Started
-
-> The codebase is not scaffolded yet. The steps below describe the intended setup and will be updated as the project takes shape.
-
-### Prerequisites
-
-- Node.js 20+
-- Accounts and API keys for Supabase, OpenAI, ElevenLabs, GNews, Cloudflare R2 and Inngest
-
-### Setup
+Requires Node.js 20.9 or later, pnpm, a Supabase project, and API keys for GNews, OpenAI, and ElevenLabs.
 
 ```bash
-git clone https://github.com/<your-username>/newspodcast.git
-cd newspodcast
-npm install
+git clone https://github.com/yuvrajbist/rozcast.git
+cd rozcast
+pnpm install
 cp .env.example .env.local
-npm run dev
 ```
 
-### Environment variables
+Fill in `.env.local` using the variables listed in [.env.example](.env.example). Apply the migrations in `supabase/migrations/` to the Supabase project you use for development and confirm it has a `briefings` storage bucket.
+
+Start the app and the local Inngest Dev Server in separate terminals.
 
 ```bash
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-
-# AI + voice
-OPENAI_API_KEY=
-ELEVENLABS_API_KEY=
-
-# News
-GNEWS_API_KEY=
-
-# Cloudflare R2
-R2_ACCOUNT_ID=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_BUCKET=
-R2_PUBLIC_URL=
-
-# Inngest
-INNGEST_EVENT_KEY=
-INNGEST_SIGNING_KEY=
-
-# Analytics
-NEXT_PUBLIC_POSTHOG_KEY=
+pnpm dev
+pnpm inngest:dev
 ```
 
-### Local background jobs
+The app runs at `http://localhost:3000`. If the Dev Server needs a manual app URL, use `http://localhost:3000/api/inngest`.
 
-```bash
-npx inngest-cli@latest dev
-```
+## Project structure
 
-### Production scheduling
-
-1. Apply the repository's Supabase migrations to the production database. Set `INNGEST_SIGNING_KEY` and `INNGEST_EVENT_KEY` for the Inngest **Production** environment in the production deployment and leave `INNGEST_DEV` unset. Deploy with the provider credentials listed in `.env.example`.
-2. Run `pnpm inngest:check-production https://<production-domain>` against the stable production domain. This read-only preflight checks endpoint reachability, cloud mode, key presence, and the advertised function count. It verifies key presence only.
-3. In Inngest **Production → Apps**, confirm that `rozcast` synced successfully to `https://<production-domain>/api/inngest`. The [Vercel integration](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel) can sync on deploy. For a manual setup or a failed sync, [sync or resync the app](https://www.inngest.com/docs/platform-and-operations/apps-and-syncs) after the deployment is live.
-4. In the app's function list, confirm `generate-daily-catalogue` advertises `TZ=Asia/Kolkata 0 5 * * *`, `generate-briefing` is registered, and the former `generate-personalized-briefings` scheduler has been removed from the active functions after sync. After 5:00 AM IST (23:30 UTC on the preceding date), confirm the catalogue run started from cron and completed. Follow the emitted events to their generation runs. The scheduler can dispatch zero events when the editions already exist.
-5. Verify all seven English editions for the India edition date in `/admin/catalogue` and play one. For an eligible paid account, request a personalized briefing and, if it has a saved region, a regional briefing from For You and verify playback. If a run failed, inspect its failed step in Inngest and match it to the edition's status before retrying.
-
-## Project Structure (planned)
-
-```
-.
-├── app/                # Next.js App Router: pages and API routes
-├── components/         # UI components (player, topic grid, curation list)
-├── inngest/            # Pipeline and scheduled job definitions
-├── lib/                # Supabase, GNews, OpenAI, ElevenLabs, R2 clients
-├── public/             # PWA icons, service worker, offline player
-├── supabase/           # Migrations and RLS policies
-└── docs/               # Product and design specifications
-```
-
-## Roadmap
-
-**V1 (done as a spec).** Proof of concept: pick topics, AI summary, audio in the browser.
-
-**V2 (current).** Accounts, English scheduled catalogue, shared daily caching, and audio playback. Tiered plans, curation, and WhatsApp clips are still in progress.
-
-**V3 candidates** (to be validated with user feedback):
-
-- Payment gateway for INR billing (Razorpay or Cashfree)
-- Podcast RSS feed for Apple Podcasts / Spotify
-- PWA push notifications ("your briefing is ready")
-- Transcript drawer on the player
-- Regional languages: Tamil, Telugu, Marathi
-- Advertiser self-serve portal
-- Referral programme
-
-## Documentation
-
-| Document | Description |
+| Path | Contents |
 | --- | --- |
-| [Product Specification (V2)](docs/NewsPodcast_V2_ProductSpec.pdf) | Stack, architecture, tiers, monetisation |
-| [UI Design Specification (V2)](docs/NewsPodcast_V2_UI_Design_Spec.docx) | Screens, palette, typography, interaction rules |
-| [Product Requirements (V1)](docs/NewsPodcast_v1.pdf) | Original PRD, superseded by V2 |
-
-## Contributing
-
-The project is in an early, internal phase. Issues and suggestions are welcome; please open an issue before starting work on a pull request.
-
-## License
-
-TBD. Add a `LICENSE` file before making the repository public.
-# Catalogue operations
+| `src/app/` | App Router pages, route handlers, and the PWA manifest |
+| `src/components/` | Player, topic cards, account forms, and other UI |
+| `src/features/` | Server actions for accounts, onboarding, and briefings |
+| `src/inngest/` | Scheduled jobs, generation jobs, and events |
+| `src/lib/` | Briefing logic and provider integrations |
+| `public/` | Service worker, PWA icons, and offline player |
+| `supabase/migrations/` | Database schema and access policies |
+| `scripts/` | Production Inngest preflight |
 
 ## Region preferences
 
@@ -228,7 +100,19 @@ The confirmed selection is stored in Supabase Auth user metadata as
 `preferred_region: { country: "IN", state: "MH" }` (or `null` for no preference),
 with `region_confirmed: true`. Only the chosen state is persisted; raw IPs and
 coordinates are not stored by this feature. Saved choices override future
-suggestions. This preference does not yet alter the shared news catalogue.
+suggestions. The saved region affects only Regional News.
+
+## Production scheduling
+
+The schedule is configured in code. Use the following steps to verify the deployed schedule and playback.
+
+1. Apply the repository's Supabase migrations to the production database. Set `INNGEST_SIGNING_KEY` and `INNGEST_EVENT_KEY` for the Inngest **Production** environment in the production deployment and leave `INNGEST_DEV` unset. Deploy with the provider credentials listed in `.env.example`.
+2. Run `pnpm inngest:check-production https://<production-domain>` against the stable production domain. This read-only preflight checks endpoint reachability, cloud mode, key presence, and the advertised function count. It verifies key presence only.
+3. In Inngest **Production → Apps**, confirm that `rozcast` synced successfully to `https://<production-domain>/api/inngest`. The [Vercel integration](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel) can sync on deploy. For a manual setup or a failed sync, [sync or resync the app](https://www.inngest.com/docs/platform-and-operations/apps-and-syncs) after the deployment is live.
+4. In the app's function list, confirm `generate-daily-catalogue` advertises `TZ=Asia/Kolkata 0 5 * * *`, `generate-briefing` is registered, and the former `generate-personalized-briefings` scheduler has been removed from the active functions after sync. After 5:00 AM IST (23:30 UTC on the preceding date), confirm the catalogue run started from cron and completed. Follow the emitted events to their generation runs. The scheduler can dispatch zero events when the editions already exist.
+5. Verify all seven English editions for the India edition date in `/admin/catalogue` and play one. For an eligible paid account, request a personalized briefing and, if it has a saved region, a regional briefing from For You and verify playback. If a run failed, inspect its failed step in Inngest and match it to the edition's status before retrying.
+
+## Catalogue operations
 
 Topic cards show today's generation state and retain a playable previous-day
 edition when available. Refresh the dashboard to retrieve updated status.
