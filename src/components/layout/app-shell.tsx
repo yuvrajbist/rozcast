@@ -2,6 +2,7 @@ import { BottomNavbar } from '@/components/navigation/bottom-navbar';
 import { MiniPlayer } from '@/components/player/mini-player';
 import { AudioProvider } from '@/components/player/audio-provider';
 import { LogoutButton } from '@/components/auth/logout-button';
+import { ListeningTools } from '@/components/pwa/listening-tools';
 import Link from 'next/link';
 
 type AppShellProps = {
@@ -22,6 +23,7 @@ export function AppShell({
           <Link href="/dashboard" className="mr-auto font-heading text-2xl text-foreground">Roz<span className="text-primary italic">cast</span></Link>
           <BottomNavbar />
           {isAdmin && <Link href="/admin/catalogue" className="text-sm text-primary">Manage catalogue</Link>}
+          <ListeningTools userId={userId} />
           <LogoutButton />
         </header>
         {children}

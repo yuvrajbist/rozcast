@@ -22,8 +22,8 @@ Existing options force a trade-off: great personalisation with robotic audio, or
 - **Future paid formats:** 10-minute, 30-minute, and Hinglish editions remain on the roadmap.
 - **Curation and personalisation.** Mark headlines as interested or not interested; signals build a taste profile over time.
 - **WhatsApp clip sharing.** 30-second audio clips of any story (Paid tier).
-- **Offline fallback.** Last session's audio plays from cache.
-- **Installable PWA.** The install prompt appears only after a user's first completed listen.
+- **Offline fallback.** The most recently played briefing is saved once its full audio downloads. Open Offline listening to play it, seek, or resume after losing your connection. Signing out clears the saved audio.
+- **Installable PWA.** Rozcast offers installation after the first completed listen, with Add to Home Screen instructions on iPhone and iPad.
 
 ### Tiers
 
@@ -174,7 +174,7 @@ npx inngest-cli@latest dev
 ├── components/         # UI components (player, topic grid, curation list)
 ├── inngest/            # Pipeline and scheduled job definitions
 ├── lib/                # Supabase, GNews, OpenAI, ElevenLabs, R2 clients
-├── public/             # PWA manifest, icons, service worker
+├── public/             # PWA icons, service worker, offline player
 ├── supabase/           # Migrations and RLS policies
 └── docs/               # Product and design specifications
 ```
@@ -183,7 +183,7 @@ npx inngest-cli@latest dev
 
 **V1 (done as a spec).** Proof of concept: pick topics, AI summary, audio in the browser.
 
-**V2 (current).** Accounts, English/Hindi scheduled catalogue, shared daily caching, and audio playback. Tiered plans, curation, PWA, and WhatsApp clips are still in progress.
+**V2 (current).** Accounts, English/Hindi scheduled catalogue, shared daily caching, and audio playback. Tiered plans, curation, and WhatsApp clips are still in progress.
 
 **V3 candidates** (to be validated with user feedback):
 

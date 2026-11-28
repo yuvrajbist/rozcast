@@ -2,10 +2,14 @@
 
 import { useActionState } from 'react';
 import { LogOut } from 'lucide-react';
+import { clearOfflineListening } from '@/lib/pwa/offline-listening';
 import { signOut } from '@/features/auth/actions';
 
 export function LogoutButton() {
-  const [state, action, pending] = useActionState(async () => signOut(), null);
+  const [state, action, pending] = useActionState(async () => {
+    await clearOfflineListening();
+    return signOut();
+  }, null);
 
   return (
     <form action={action} className="flex flex-col items-end gap-2">

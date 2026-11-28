@@ -4,10 +4,14 @@ import { useActionState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { clearOfflineListening } from '@/lib/pwa/offline-listening';
 import { deleteAccount } from '@/features/auth/delete-account';
 
 export function DeleteAccountForm() {
-  const [error, action, pending] = useActionState(deleteAccount, null);
+  const [error, action, pending] = useActionState(async (previous: string | null, formData: FormData) => {
+    if (formData.get('confirmation') === 'DELETE') await clearOfflineListening();
+    return deleteAccount(previous, formData);
+  }, null);
 
   return (
     <details className="space-y-4 rounded-3xl border border-border bg-surface p-6">

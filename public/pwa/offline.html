@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0a09">
+  <title>Offline listening · Rozcast</title>
+  <link rel="stylesheet" href="/pwa/offline.css">
+  <script src="/pwa/offline.js" defer></script>
+</head>
+<body>
+  <main>
+    <p class="brand">Roz<span>cast</span></p>
+    <h1>Offline listening</h1>
+    <p id="status" role="status">No briefing is saved on this device. Play a briefing while online to save it here.</p>
+    <audio id="audio" controls preload="metadata" aria-label="Saved briefing" hidden></audio>
+    <a href="/dashboard">Back to dashboard</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+:root { color-scheme: dark; background: #0c0a09; color: #fafaf9; font: 1rem/1.6 system-ui, sans-serif; }
+body { margin: 0; padding: 3rem 1.25rem; }
+main { max-width: 34rem; margin: auto; }
+.brand { font: 1.6rem Georgia, serif; }
+.brand span, a { color: #fb923c; }
+h1 { font: 2.5rem Georgia, serif; margin-bottom: .5rem; }
+audio { width: 100%; margin-bottom: 1.5rem; }
+a { display: block; }
