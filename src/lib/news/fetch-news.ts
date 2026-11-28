@@ -1,3 +1,4 @@
+import { getIndiaRegionName } from '@/constants/regions';
 import { serverEnv } from '@/lib/env/server';
 import { deduplicateArticles } from '@/lib/news/deduplicate-articles';
 import { buildNewsQuery } from '@/lib/news/build-news-query';
@@ -25,15 +26,24 @@ type GNewsResponse = {
 export async function fetchNews(
   topics: string[]
 ) {
-  const query = buildNewsQuery(topics);
+  return searchNews(buildNewsQuery(topics));
+}
 
+export async function fetchRegionalNews(region: string) {
+  const name = getIndiaRegionName(region);
+  if (!name) throw new Error('Select a supported news region.');
+
+  return searchNews(`"${name}"`, 'in');
+}
+
+async function searchNews(query: string, country?: string) {
   let articles: GNewsResponse['articles'] = [];
 
   for (let page = 1; page <= MAX_PAGES; page++) {
     const url =
     `https://gnews.io/api/v4/search?q=${encodeURIComponent(
       query
-    )}&lang=en&max=${PAGE_SIZE}&page=${page}&apikey=${
+    )}&lang=en${country ? `&country=${country}` : ''}&max=${PAGE_SIZE}&page=${page}&apikey=${
       serverEnv.GNEWS_API_KEY
     }`;
 

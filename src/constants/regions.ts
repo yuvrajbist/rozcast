@@ -20,3 +20,10 @@ export function normalizeIndiaRegion(value: unknown): string | null {
   const normalized = ALIASES[code] ?? code;
   return INDIA_REGIONS.some(([key]) => key === normalized) ? normalized : null;
 }
+
+export const REGIONAL_NEWS_TOPIC = 'Regional News';
+
+export function getIndiaRegionName(value: unknown) {
+  const code = normalizeIndiaRegion(value);
+  return INDIA_REGIONS.find(([key]) => key === code)?.[1];
+}

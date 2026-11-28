@@ -1,7 +1,8 @@
 import { inngest } from '@/inngest/client';
 import { generateBriefingEvent } from '@/inngest/events';
 
-import { fetchNews } from '@/lib/news/fetch-news';
+import { getIndiaRegionName } from '@/constants/regions';
+import { fetchNews, fetchRegionalNews } from '@/lib/news/fetch-news';
 
 import { deduplicateArticles } from '@/lib/news/deduplicate-articles';
 
@@ -71,6 +72,7 @@ export const generateBriefing =
         cacheKey,
         topics,
         language,
+        region,
       } = event.data;
 
       const existing = await step.run('check-existing-edition', async () => {
@@ -103,6 +105,13 @@ export const generateBriefing =
         }
       }
 
+      const regionName = getIndiaRegionName(region);
+      if ((region !== undefined || cacheKey.startsWith('regional:')) &&
+          (!region || !regionName || existing.scope !== 'personalized' || !existing.user_id ||
+            !cacheKey.startsWith('regional:'))) {
+        throw new Error('Invalid regional edition.');
+      }
+
       await step.run('mark-generating', async () => {
         const { error: briefingError } = await adminClient
           .from('briefings')
@@ -129,7 +138,9 @@ export const generateBriefing =
           async (): Promise<
             NewsArticle[]
           > => {
-            const byTopic = await Promise.all(topics.map((topic) => fetchNews([topic])));
+            const byTopic = region
+              ? [await fetchRegionalNews(region)]
+              : await Promise.all(topics.map((topic) => fetchNews([topic])));
             const roundRobin = Array.from(
               { length: Math.max(...byTopic.map((items) => items.length)) },
               (_, index) => byTopic.flatMap((items) => items[index] ? [items[index]] : []),
@@ -179,7 +190,7 @@ export const generateBriefing =
               duration:
                 event.data.duration,
 
-              topics,
+              topics: regionName ? [`Regional news from ${regionName}`] : topics,
 
               articles:
                 summarizedArticles.map(
@@ -232,8 +243,9 @@ export const generateBriefing =
 
               cacheKey,
 
-              title:
-                existing.scope === 'personalized' ? 'Your Daily Briefing' : `${topics.join(' & ')} Daily Briefing`,
+              title: regionName
+                ? `${regionName} Regional News`
+                : existing.scope === 'personalized' ? 'Your Daily Briefing' : `${topics.join(' & ')} Daily Briefing`,
 
               summary:
                 'AI generated morning summary',

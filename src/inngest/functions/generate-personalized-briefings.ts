@@ -2,14 +2,17 @@ import { cron } from 'inngest';
 
 import {
   DAILY_CATALOGUE_CRON,
+  FREE_CATALOGUE_DURATION,
   getPersonalizedDuration,
   isFreeCatalogueLanguage,
   normalizeCatalogueTopics,
 } from '@/constants/catalogue';
+import { getIndiaRegionName, REGIONAL_NEWS_TOPIC } from '@/constants/regions';
 import { inngest } from '@/inngest/client';
 import { generateBriefingEvent } from '@/inngest/events';
-import { buildBriefingCacheIdentity } from '@/lib/briefings/cache-key';
+import { buildBriefingCacheIdentity, buildRegionalBriefingCacheKey } from '@/lib/briefings/cache-key';
 import { ensureBriefing } from '@/lib/briefings/ensure-briefing';
+import { getSavedRegion } from '@/lib/region/region-preference';
 import { adminClient } from '@/lib/supabase/admin';
 
 const BATCH_SIZE = 50;
@@ -62,7 +65,7 @@ export const generatePersonalizedBriefings = inngest.createFunction(
           }
         }
 
-        return { events, nextCursor: profiles.length === BATCH_SIZE ? profiles.at(-1)?.id : undefined };
+        return { events, profiles, nextCursor: profiles.length === BATCH_SIZE ? profiles.at(-1)?.id : undefined };
       });
 
       if (result.events.length) {
@@ -70,6 +73,49 @@ export const generatePersonalizedBriefings = inngest.createFunction(
           result.events.map((edition) => generateBriefingEvent.create(edition)));
       }
       generationCount += result.events.length;
+      const regionalEvents = await step.run(`prepare-regional-briefings-${batch}`, async () => {
+        const events = [];
+        for (const profile of result.profiles ?? []) {
+          const { data, error } = await adminClient.auth.admin.getUserById(profile.id);
+          if (error?.status === 404) continue;
+          if (error) throw error;
+          const region = getSavedRegion(data.user?.user_metadata ?? {});
+          const regionName = getIndiaRegionName(region);
+          if (!region || !regionName) continue;
+
+          const language = isFreeCatalogueLanguage(profile.preferred_language)
+            ? profile.preferred_language : 'English';
+          const identity = buildBriefingCacheIdentity({
+            topics: [REGIONAL_NEWS_TOPIC],
+            date,
+            language,
+            duration: FREE_CATALOGUE_DURATION,
+          });
+          const { briefing, shouldGenerate } = await ensureBriefing({
+            identity: { ...identity, cacheKey: buildRegionalBriefingCacheKey(date, profile.id, region, language) },
+            title: `${regionName} Regional News`,
+            userId: profile.id,
+          });
+          if (shouldGenerate && briefing.cache_key) {
+            events.push({
+              briefingId: briefing.id,
+              cacheKey: briefing.cache_key,
+              topics: briefing.topics,
+              language: briefing.language,
+              duration: FREE_CATALOGUE_DURATION,
+              durationSeconds: briefing.duration,
+              region,
+            });
+          }
+        }
+        return events;
+      });
+
+      if (regionalEvents.length) {
+        await step.sendEvent(`generate-regional-briefings-${batch}`,
+          regionalEvents.map((edition) => generateBriefingEvent.create(edition)));
+      }
+      generationCount += regionalEvents.length;
       if (!result.nextCursor) return { generationCount };
       cursor = result.nextCursor;
     }

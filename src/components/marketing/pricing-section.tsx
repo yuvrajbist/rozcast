@@ -18,6 +18,7 @@ const tiers = [
     features: [
       'A pregenerated daily briefing based on your selected topics',
       'Choose a 5-, 10-, or 30-minute personalized briefing',
+      'Daily Regional News for your selected Indian state or union territory',
     ],
   },
 ];

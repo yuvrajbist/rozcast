@@ -2,12 +2,16 @@ import { normalizeIndiaRegion } from '@/constants/regions';
 
 type HeaderReader = { get(name: string): string | null };
 
-export function resolveRegionPreference(metadata: Record<string, unknown>, requestHeaders: HeaderReader, isVercel: boolean) {
+export function getSavedRegion(metadata: Record<string, unknown>) {
   const saved = metadata.preferred_region;
+  if (metadata.region_confirmed !== true || !saved || typeof saved !== 'object') return null;
+  if (!('country' in saved) || saved.country !== 'IN' || !('state' in saved)) return null;
+  return normalizeIndiaRegion(saved.state);
+}
+
+export function resolveRegionPreference(metadata: Record<string, unknown>, requestHeaders: HeaderReader, isVercel: boolean) {
   if (metadata.region_confirmed === true) {
-    const state = saved && typeof saved === 'object' && 'country' in saved && saved.country === 'IN' && 'state' in saved
-      ? normalizeIndiaRegion(saved.state) : null;
-    return { region: state ?? '', suggested: false };
+    return { region: getSavedRegion(metadata) ?? '', suggested: false };
   }
   if (isVercel && requestHeaders.get('x-vercel-ip-country') === 'IN') {
     const region = normalizeIndiaRegion(requestHeaders.get('x-vercel-ip-country-region'));

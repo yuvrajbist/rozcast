@@ -11,9 +11,12 @@ import {
   isFreeCatalogueLanguage,
   normalizeCatalogueTopics,
 } from '@/constants/catalogue';
+import { getIndiaRegionName, REGIONAL_NEWS_TOPIC } from '@/constants/regions';
+import { getUser } from '@/features/auth/get-user';
 import { getProfile } from '@/features/auth/get-profile';
-import { getIndiaDateKey } from '@/lib/briefings/cache-key';
+import { buildRegionalBriefingCacheKey, getIndiaDateKey } from '@/lib/briefings/cache-key';
 import { getDailyCatalogue } from '@/lib/briefings/get-daily-catalogue';
+import { getSavedRegion } from '@/lib/region/region-preference';
 import { createClient } from '@/lib/supabase/server';
 
 const editionDate = new Intl.DateTimeFormat('en-IN', {
@@ -31,7 +34,9 @@ export default async function ForYouPage() {
     ? profile.preferred_language
     : 'English';
   const isPaid = profile.plan === 'paid';
-  const [catalogue, personalized] = await Promise.all([
+  const region = isPaid ? getSavedRegion((await getUser()).user_metadata) : null;
+  const regionName = getIndiaRegionName(region);
+  const [catalogue, personalized, regional] = await Promise.all([
     selectedTopics.length
       ? getDailyCatalogue({
         topics: selectedTopics,
@@ -42,6 +47,9 @@ export default async function ForYouPage() {
       : [],
     isPaid
       ? getPersonalizedEdition(profile.id, date)
+      : undefined,
+    region
+      ? getRegionalEdition(profile.id, buildRegionalBriefingCacheKey(date, profile.id, region, language))
       : undefined,
   ]);
 
@@ -96,6 +104,39 @@ export default async function ForYouPage() {
       </section>
 
       <section className="space-y-4">
+        <SectionHeader title="Regional News" />
+        {regional?.status === 'ready' && regional.audio_url ? (
+          <BriefingCard
+            id={regional.id}
+            title={regional.title}
+            category={`${REGIONAL_NEWS_TOPIC} · ${regional.language}`}
+            duration={regional.duration}
+            audioUrl={getBriefingAudioUrl(regional.id)}
+          />
+        ) : (
+          <div className="space-y-4 rounded-3xl border border-premium/30! bg-surface p-6">
+            {!isPaid ? (
+              <p className="flex items-center gap-2 text-sm text-premium">
+                <LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />
+                Regional News is included with Paid.
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {!regionName
+                  ? 'Choose a state or union territory to get regional news.'
+                  : regional?.status === 'failed' || regional?.status === 'ready'
+                    ? `Today’s briefing for ${regionName} is unavailable.`
+                    : regional
+                      ? `Today’s briefing for ${regionName} is being prepared.`
+                      : `Your briefing for ${regionName} will be generated at the next daily 5:00 AM IST run.`}
+              </p>
+            )}
+            {isPaid && <Link href="/account" className="text-sm text-premium hover:underline">{regionName ? 'Edit region' : 'Choose region'}</Link>}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionHeader title="Your topics" />
           <Link href="/account" className="text-sm text-primary">
@@ -134,9 +175,23 @@ async function getPersonalizedEdition(userId: string, date: Date) {
     .eq('user_id', userId)
     .eq('scope', 'personalized')
     .eq('briefing_date', getIndiaDateKey(date))
+    .not('topics', 'cs', `{"${REGIONAL_NEWS_TOPIC}"}`)
     .order('created_at', { ascending: false })
     .order('id')
     .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+async function getRegionalEdition(userId: string, cacheKey: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('briefings')
+    .select('id, title, language, duration, audio_url, status')
+    .eq('user_id', userId)
+    .eq('scope', 'personalized')
+    .eq('cache_key', cacheKey)
     .maybeSingle();
 
   if (error) throw error;

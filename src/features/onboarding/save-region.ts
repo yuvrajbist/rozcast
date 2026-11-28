@@ -13,5 +13,6 @@ export async function saveRegion(formData: FormData) {
   const { error } = await supabase.auth.updateUser({ data: { preferred_region: region, region_confirmed: true } });
   if (error) throw new Error('Unable to save your region. Please try again.');
   revalidatePath('/account');
+  revalidatePath('/for-you');
   redirect('/account?saved=1');
 }

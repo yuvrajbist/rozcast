@@ -12,6 +12,8 @@ export type GenerateBriefingEventData = {
   duration: string;
 
   durationSeconds: number;
+
+  region?: string;
 };
 
 export const generateBriefingEvent = eventType('briefing/generate', {
