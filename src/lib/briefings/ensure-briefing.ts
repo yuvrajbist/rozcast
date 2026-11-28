@@ -31,7 +31,7 @@ export async function ensureBriefing({
         ignoreDuplicates: true,
       }
     )
-    .select('id, status, cache_key, topics, duration, language')
+    .select('id, status, cache_key, topics, duration, language, updated_at, audio_url')
     .maybeSingle();
 
   if (insertError) {
@@ -47,7 +47,7 @@ export async function ensureBriefing({
 
   const { data: existingBriefing, error: existingError } = await adminClient
     .from('briefings')
-    .select('id, status, cache_key, topics, duration, language')
+    .select('id, status, cache_key, topics, duration, language, updated_at, audio_url')
     .eq('cache_key', identity.cacheKey)
     .single();
 
@@ -55,7 +55,8 @@ export async function ensureBriefing({
     throw existingError;
   }
 
-  if (existingBriefing.status !== 'failed') {
+  const missingPaidAudio = userId && existingBriefing.status === 'ready' && !existingBriefing.audio_url;
+  if (existingBriefing.status !== 'failed' && !missingPaidAudio) {
     return {
       briefing: existingBriefing,
       shouldGenerate: existingBriefing.status === 'queued',
@@ -69,8 +70,9 @@ export async function ensureBriefing({
       error_message: null,
     })
     .eq('id', existingBriefing.id)
-    .eq('status', 'failed')
-    .select('id, status, cache_key, topics, duration, language')
+    .eq('status', existingBriefing.status)
+    .eq('updated_at', existingBriefing.updated_at)
+    .select('id, status, cache_key, topics, duration, language, updated_at, audio_url')
     .maybeSingle();
 
   if (retryError) {

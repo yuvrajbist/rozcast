@@ -73,17 +73,32 @@ export const generateBriefing =
         topics,
         language,
         region,
+        queuedAt,
       } = event.data;
 
       const existing = await step.run('check-existing-edition', async () => {
         const { data, error } = await adminClient.from('briefings')
-          .select('id, status, audio_url, scope, user_id').eq('id', briefingId)
+          .select('id, status, audio_url, scope, user_id, metadata, updated_at').eq('id', briefingId)
           .eq('cache_key', cacheKey).single();
         if (error) throw error;
         return data;
       });
       if (existing.status === 'ready' && existing.audio_url) {
         return { success: true, briefingId, reused: true };
+      }
+
+      if (queuedAt && (existing.status !== 'queued' || existing.updated_at !== queuedAt)) {
+        return { success: false, briefingId, superseded: true };
+      }
+
+      const metadata = existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
+        ? existing.metadata : {};
+      async function saveProgress(progress: number) {
+        if (existing.scope !== 'personalized') return;
+        const { error } = await adminClient.from('briefings')
+          .update({ metadata: { ...metadata, generation_progress: progress } })
+          .eq('id', briefingId).eq('cache_key', cacheKey).eq('status', 'generating');
+        if (error) throw error;
       }
 
       if (existing.scope === 'personalized' && existing.user_id) {
@@ -118,6 +133,7 @@ export const generateBriefing =
           .update({
             status: 'generating',
             error_message: null,
+            ...(existing.scope === 'personalized' && { metadata: { ...metadata, generation_progress: 5 } }),
           })
           .eq('id', briefingId)
           .eq('cache_key', cacheKey);
@@ -153,6 +169,10 @@ export const generateBriefing =
             return uniqueArticles;
           }
         );
+
+      if (existing.scope === 'personalized') {
+        await step.run('progress-news-fetched', () => saveProgress(25));
+      }
 
       /**
        * STEP 2
@@ -206,6 +226,10 @@ export const generateBriefing =
           }
         );
 
+      if (existing.scope === 'personalized') {
+        await step.run('progress-script-written', () => saveProgress(45));
+      }
+
       /**
        * STEP 4
        * Generate audio and upload
@@ -218,6 +242,10 @@ export const generateBriefing =
         partPaths.push(await step.run(`generate-audio-part-${index}`, async () =>
           uploadAudio(await generateAudio(chunk), path)
         ));
+        if (existing.scope === 'personalized') {
+          const progress = 45 + Math.floor(45 * (index + 1) / chunks.length);
+          await step.run(`progress-audio-part-${index}`, () => saveProgress(progress));
+        }
       }
 
       const audioUrl = chunks.length === 1 ? partPaths[0] : await step.run('assemble-audio', async () => {
@@ -230,6 +258,10 @@ export const generateBriefing =
         }
         return uploadAudio(new Blob(blobs, { type: 'audio/mpeg' }), audioPath);
       });
+      if (existing.scope === 'personalized') {
+        await step.run('progress-audio-uploaded', () => saveProgress(95));
+      }
+
       /**
        * STEP 5
        * Save briefing

@@ -62,21 +62,43 @@ export default async function DashboardPage() {
         </p>
       </section>
 
-      <section className="space-y-4">
-        <SectionHeader title="Daily Briefings" />
-        <div className="space-y-3 rounded-3xl border border-premium/30! bg-surface p-6">
-          <div className="flex items-center gap-2 text-sm text-premium">
-            {isFree && <LockKeyhole aria-hidden="true" className="h-4 w-4" />}
-            <span>{isFree ? 'Locked · Premium feature' : 'Personalized daily briefing'}</span>
+      <div className="grid grid-cols-2 gap-3 sm:gap-x-6">
+        <section className="row-span-2 grid min-w-0 grid-rows-subgrid">
+          <SectionHeader title="Daily Briefings" />
+          <div className="space-y-3 rounded-3xl border border-premium/30! bg-surface p-3 sm:p-6">
+            <div className="flex items-center gap-2 text-sm text-premium">
+              {isFree && <LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              <span>{isFree ? 'Locked · Premium feature' : 'Personalized daily briefing'}</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {isFree
+                ? 'Personalized daily briefings are reserved for paid plans. Listen to free audio by topic below.'
+                : 'Listen to your personalized daily briefing on For You.'}
+            </p>
+            {!isFree && <Link href="/for-you" className="text-sm text-premium hover:underline">Open For You</Link>}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {isFree
-              ? 'Personalized daily briefings are reserved for paid plans. Listen to free audio by topic below.'
-              : 'Listen to your personalized daily briefing on For You.'}
-          </p>
-          {!isFree && <Link href="/for-you" className="text-sm text-premium hover:underline">Open For You</Link>}
-        </div>
-      </section>
+        </section>
+
+        <section className="row-span-2 grid min-w-0 grid-rows-subgrid">
+          <SectionHeader title="Regional News" />
+          <div className="space-y-3 rounded-3xl border border-premium/30! bg-surface p-3 sm:p-6">
+            <div className="flex items-center gap-2 text-sm text-premium">
+              {isFree && <LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              <span>{isFree ? 'Locked · Premium feature' : 'News from your region'}</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {isFree
+                ? 'Regional news briefings are included with paid plans.'
+                : 'Generate or listen to news from your saved region on For You.'}
+            </p>
+            {!isFree && (
+              <Link href="/for-you#regional-news" className="text-sm text-premium hover:underline">
+                Open Regional News
+              </Link>
+            )}
+          </div>
+        </section>
+      </div>
 
       <section className="space-y-5">
         <SectionHeader title="Topics" />

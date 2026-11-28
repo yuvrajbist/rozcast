@@ -1,17 +1,8 @@
 import { cron } from 'inngest';
 
-import {
-  DAILY_CATALOGUE_CRON,
-  FREE_CATALOGUE_DURATION,
-  getPersonalizedDuration,
-  isFreeCatalogueLanguage,
-  normalizeCatalogueTopics,
-} from '@/constants/catalogue';
-import { getIndiaRegionName, REGIONAL_NEWS_TOPIC } from '@/constants/regions';
+import { DAILY_CATALOGUE_CRON } from '@/constants/catalogue';
 import { inngest } from '@/inngest/client';
-import { generateBriefingEvent } from '@/inngest/events';
-import { buildBriefingCacheIdentity, buildRegionalBriefingCacheKey } from '@/lib/briefings/cache-key';
-import { ensureBriefing } from '@/lib/briefings/ensure-briefing';
+import { createPaidEditionEvent, getPaidEdition, preparePaidEdition } from '@/lib/briefings/paid-edition';
 import { getSavedRegion } from '@/lib/region/region-preference';
 import { adminClient } from '@/lib/supabase/admin';
 
@@ -39,30 +30,10 @@ export const generatePersonalizedBriefings = inngest.createFunction(
 
         const events = [];
         for (const profile of profiles) {
-          const topics = normalizeCatalogueTopics(profile.preferred_topics);
-          if (!topics.length) continue;
-          const identity = buildBriefingCacheIdentity({
-            topics,
-            date,
-            language: isFreeCatalogueLanguage(profile.preferred_language)
-              ? profile.preferred_language : 'English',
-            duration: getPersonalizedDuration(profile.preferred_duration),
-          });
-          const { briefing, shouldGenerate } = await ensureBriefing({
-            identity: { ...identity, cacheKey: `personalized:v1:${identity.briefingDate}:${profile.id}` },
-            title: 'Your Daily Briefing',
-            userId: profile.id,
-          });
-          if (shouldGenerate && briefing.cache_key) {
-            events.push({
-              briefingId: briefing.id,
-              cacheKey: briefing.cache_key,
-              topics: briefing.topics,
-              language: briefing.language,
-              duration: getPersonalizedDuration(`${briefing.duration / 60} min`),
-              durationSeconds: briefing.duration,
-            });
-          }
+          const edition = getPaidEdition('personalized', profile, date, null);
+          if (!edition) continue;
+          const { event } = await preparePaidEdition(edition);
+          if (event) events.push(event);
         }
 
         return { events, profiles, nextCursor: profiles.length === BATCH_SIZE ? profiles.at(-1)?.id : undefined };
@@ -70,7 +41,7 @@ export const generatePersonalizedBriefings = inngest.createFunction(
 
       if (result.events.length) {
         await step.sendEvent(`generate-paid-briefings-${batch}`,
-          result.events.map((edition) => generateBriefingEvent.create(edition)));
+          result.events.map(createPaidEditionEvent));
       }
       generationCount += result.events.length;
       const regionalEvents = await step.run(`prepare-regional-briefings-${batch}`, async () => {
@@ -80,40 +51,17 @@ export const generatePersonalizedBriefings = inngest.createFunction(
           if (error?.status === 404) continue;
           if (error) throw error;
           const region = getSavedRegion(data.user?.user_metadata ?? {});
-          const regionName = getIndiaRegionName(region);
-          if (!region || !regionName) continue;
-
-          const language = isFreeCatalogueLanguage(profile.preferred_language)
-            ? profile.preferred_language : 'English';
-          const identity = buildBriefingCacheIdentity({
-            topics: [REGIONAL_NEWS_TOPIC],
-            date,
-            language,
-            duration: FREE_CATALOGUE_DURATION,
-          });
-          const { briefing, shouldGenerate } = await ensureBriefing({
-            identity: { ...identity, cacheKey: buildRegionalBriefingCacheKey(date, profile.id, region, language) },
-            title: `${regionName} Regional News`,
-            userId: profile.id,
-          });
-          if (shouldGenerate && briefing.cache_key) {
-            events.push({
-              briefingId: briefing.id,
-              cacheKey: briefing.cache_key,
-              topics: briefing.topics,
-              language: briefing.language,
-              duration: FREE_CATALOGUE_DURATION,
-              durationSeconds: briefing.duration,
-              region,
-            });
-          }
+          const edition = getPaidEdition('regional', profile, date, region);
+          if (!edition) continue;
+          const { event } = await preparePaidEdition(edition);
+          if (event) events.push(event);
         }
         return events;
       });
 
       if (regionalEvents.length) {
         await step.sendEvent(`generate-regional-briefings-${batch}`,
-          regionalEvents.map((edition) => generateBriefingEvent.create(edition)));
+          regionalEvents.map(createPaidEditionEvent));
       }
       generationCount += regionalEvents.length;
       if (!result.nextCursor) return { generationCount };

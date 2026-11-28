@@ -2,6 +2,7 @@ import { getBriefingAudioUrl } from '@/lib/briefings/audio-url';
 import { LockKeyhole } from 'lucide-react';
 import Link from 'next/link';
 import { SectionHeader } from '@/components/app/section-header';
+import { GeneratePaidEdition } from '@/components/briefings/generate-paid-edition';
 import { BriefingCard } from '@/components/briefings/briefing-card';
 import { AppContainer } from '@/components/layout/app-container';
 import { PlaySelectedTopics } from '@/components/player/play-selected-topics';
@@ -15,6 +16,7 @@ import { getIndiaRegionName, REGIONAL_NEWS_TOPIC } from '@/constants/regions';
 import { getUser } from '@/features/auth/get-user';
 import { getProfile } from '@/features/auth/get-profile';
 import { buildRegionalBriefingCacheKey, getIndiaDateKey } from '@/lib/briefings/cache-key';
+import { getGenerationProgress } from '@/lib/briefings/generation-progress';
 import { getDailyCatalogue } from '@/lib/briefings/get-daily-catalogue';
 import { getSavedRegion } from '@/lib/region/region-preference';
 import { createClient } from '@/lib/supabase/server';
@@ -87,23 +89,22 @@ export default async function ForYouPage() {
                 <LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />
                 Personalized daily briefings are included with Paid.
               </p>
-            ) : selectedTopics.length === 0 ? (
+            ) : selectedTopics.length === 0 && !personalized ? (
               <p className="text-sm text-muted-foreground">Choose topics to build your daily briefing.</p>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                {personalized?.status === 'failed' || personalized?.status === 'ready'
-                  ? 'Today’s personalized briefing is unavailable.'
-                  : personalized
-                    ? 'Today’s personalized briefing is being prepared.'
-                    : 'Your next personalized briefing is scheduled for the daily 5:00 AM IST run.'}
-              </p>
+              <GeneratePaidEdition
+                key={getIndiaDateKey(date)}
+                kind="personalized"
+                initial={personalized ? getGenerationProgress(personalized) : null}
+                canGenerate={selectedTopics.length > 0}
+              />
             )}
             {isPaid && <Link href="/account" className="text-sm text-premium hover:underline">Edit briefing preferences</Link>}
           </div>
         )}
       </section>
 
-      <section className="space-y-4">
+      <section id="regional-news" className="space-y-4">
         <SectionHeader title="Regional News" />
         {regional?.status === 'ready' && regional.audio_url ? (
           <BriefingCard
@@ -120,16 +121,18 @@ export default async function ForYouPage() {
                 <LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />
                 Regional News is included with Paid.
               </p>
+            ) : regionName ? (
+              <>
+                <p className="text-sm text-muted-foreground">News from {regionName}</p>
+                <GeneratePaidEdition
+                  key={`${getIndiaDateKey(date)}:${region}:${language}`}
+                  kind="regional"
+                  initial={regional ? getGenerationProgress(regional) : null}
+                  canGenerate
+                />
+              </>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                {!regionName
-                  ? 'Choose a state or union territory to get regional news.'
-                  : regional?.status === 'failed' || regional?.status === 'ready'
-                    ? `Today’s briefing for ${regionName} is unavailable.`
-                    : regional
-                      ? `Today’s briefing for ${regionName} is being prepared.`
-                      : `Your briefing for ${regionName} will be generated at the next daily 5:00 AM IST run.`}
-              </p>
+              <p className="text-sm text-muted-foreground">Choose a state or union territory to get regional news.</p>
             )}
             {isPaid && <Link href="/account" className="text-sm text-premium hover:underline">{regionName ? 'Edit region' : 'Choose region'}</Link>}
           </div>
@@ -171,7 +174,7 @@ export default async function ForYouPage() {
 async function getPersonalizedEdition(userId: string, date: Date) {
   const supabase = await createClient();
   const { data, error } = await supabase.from('briefings')
-    .select('id, title, language, duration, audio_url, topics, status')
+    .select('id, title, language, duration, audio_url, topics, status, metadata, updated_at')
     .eq('user_id', userId)
     .eq('scope', 'personalized')
     .eq('briefing_date', getIndiaDateKey(date))
@@ -188,7 +191,7 @@ async function getPersonalizedEdition(userId: string, date: Date) {
 async function getRegionalEdition(userId: string, cacheKey: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.from('briefings')
-    .select('id, title, language, duration, audio_url, status')
+    .select('id, title, language, duration, audio_url, status, metadata, updated_at')
     .eq('user_id', userId)
     .eq('scope', 'personalized')
     .eq('cache_key', cacheKey)
