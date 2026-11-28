@@ -18,7 +18,7 @@ export default async function CatalogueAdminPage() {
   return <AppContainer className="space-y-6 py-10 pb-48">
     <h1 className="font-heading text-3xl">Catalogue operations</h1>
     <p className="text-sm text-muted-foreground">{today} · Refresh this page for the latest status. Retry runs only the selected failed edition.</p>
-    <p className="text-sm text-muted-foreground">14 expected editions · 7 topics × 2 languages. Generating an edition uses news, AI, and voice credits.</p>
+    <p className="text-sm text-muted-foreground">{expected.length} expected English editions. Generating an edition uses news, AI, and voice credits.</p>
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     {expected.map(({ topic, language, identity }) => {
       const edition = editions.find((item) => item.cache_key === identity.cacheKey);

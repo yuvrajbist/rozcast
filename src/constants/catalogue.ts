@@ -8,6 +8,8 @@ export const DAILY_CATALOGUE_TOPICS = [
   'Science',
 ] as const;
 
+export const SCHEDULED_CATALOGUE_LANGUAGE = 'English';
+
 export const FREE_CATALOGUE_LANGUAGES = ['English', 'Hindi'] as const;
 
 export const FREE_CATALOGUE_DURATION = '5 min';

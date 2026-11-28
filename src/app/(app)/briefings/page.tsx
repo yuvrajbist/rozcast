@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { AppContainer } from '@/components/layout/app-container';
 import {
   DAILY_CATALOGUE_TOPICS,
+  FREE_CATALOGUE_LANGUAGES,
   isFreeCatalogueLanguage,
+  SCHEDULED_CATALOGUE_LANGUAGE,
 } from '@/constants/catalogue';
-import { getProfile } from '@/features/auth/get-profile';
 import {
   getPreviousEditions,
   PREVIOUS_EDITION_LIMIT,
@@ -19,16 +20,13 @@ const editionDate = new Intl.DateTimeFormat('en-IN', {
 export default async function BriefingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string | string[] }>;
+  searchParams: Promise<{ topic?: string | string[]; language?: string | string[] }>;
 }) {
-  const [{ topic: requestedTopic }, profile] = await Promise.all([
-    searchParams,
-    getProfile(),
-  ]);
+  const { topic: requestedTopic, language: requestedLanguage } = await searchParams;
   const topic = DAILY_CATALOGUE_TOPICS.find((item) => item === requestedTopic)
     ?? DAILY_CATALOGUE_TOPICS[0];
-  const language = isFreeCatalogueLanguage(profile.preferred_language)
-    ? profile.preferred_language : 'English';
+  const language = typeof requestedLanguage === 'string' && isFreeCatalogueLanguage(requestedLanguage)
+    ? requestedLanguage : SCHEDULED_CATALOGUE_LANGUAGE;
   const editions = await getPreviousEditions(topic, language);
 
   return (
@@ -40,11 +38,24 @@ export default async function BriefingsPage({
         </p>
       </header>
 
+      <nav aria-label="Filter by language" className="flex flex-wrap gap-2">
+        {FREE_CATALOGUE_LANGUAGES.map((option) => (
+          <Link
+            key={option}
+            href={{ pathname: '/briefings', query: { topic, language: option } }}
+            aria-current={option === language ? 'page' : undefined}
+            className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+          >
+            {option}
+          </Link>
+        ))}
+      </nav>
+
       <nav aria-label="Filter by topic" className="flex flex-wrap gap-2">
         {DAILY_CATALOGUE_TOPICS.map((item) => (
           <Link
             key={item}
-            href={{ pathname: '/briefings', query: { topic: item } }}
+            href={{ pathname: '/briefings', query: { topic: item, language } }}
             aria-current={item === topic ? 'page' : undefined}
             className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
           >

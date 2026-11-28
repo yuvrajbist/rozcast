@@ -10,7 +10,7 @@ const tiers = [
   {
     name: 'Free',
     price: '₹0',
-    features: ['Pregenerated 5-minute news editions by topic', 'English and Hindi audio'],
+    features: ['Pregenerated 5-minute news editions by topic', 'English audio'],
   },
   {
     name: 'Paid',

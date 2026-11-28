@@ -9,15 +9,14 @@ import { getProfile } from '@/features/auth/get-profile';
 import {
   DAILY_CATALOGUE_TOPICS,
   FREE_CATALOGUE_DURATION_SECONDS,
-  isFreeCatalogueLanguage,
+  SCHEDULED_CATALOGUE_LANGUAGE,
   normalizeCatalogueTopics,
 } from '@/constants/catalogue';
 import { getDailyCatalogue } from '@/lib/briefings/get-daily-catalogue';
 
 export default async function DashboardPage() {
   const profile = await getProfile();
-  const language = isFreeCatalogueLanguage(profile.preferred_language)
-    ? profile.preferred_language : 'English';
+  const language = SCHEDULED_CATALOGUE_LANGUAGE;
   const catalogue = await getDailyCatalogue({
     topics: DAILY_CATALOGUE_TOPICS,
     language,
@@ -73,7 +72,7 @@ export default async function DashboardPage() {
             <p className="text-sm text-muted-foreground">
               {isFree
                 ? 'Personalized daily briefings are reserved for paid plans. Listen to free audio by topic below.'
-                : 'Listen to your personalized daily briefing on For You.'}
+                : 'Generate or listen to your personalized daily briefing on For You.'}
             </p>
             {!isFree && <Link href="/for-you" className="text-sm text-premium hover:underline">Open For You</Link>}
           </div>

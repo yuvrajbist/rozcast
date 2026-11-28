@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "inngest:dev": "npx inngest-cli@latest dev"
+    "inngest:dev": "npx inngest-cli@latest dev",
+    "inngest:check-production": "node scripts/check-inngest-production.mjs"
   },
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "^2.48.0",

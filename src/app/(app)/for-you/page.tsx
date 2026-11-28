@@ -10,6 +10,7 @@ import { TopicCard } from '@/components/topics/topic-card';
 import {
   FREE_CATALOGUE_DURATION_SECONDS,
   isFreeCatalogueLanguage,
+  SCHEDULED_CATALOGUE_LANGUAGE,
   normalizeCatalogueTopics,
 } from '@/constants/catalogue';
 import { getIndiaRegionName, REGIONAL_NEWS_TOPIC } from '@/constants/regions';
@@ -42,7 +43,7 @@ export default async function ForYouPage() {
     selectedTopics.length
       ? getDailyCatalogue({
         topics: selectedTopics,
-        language,
+        language: SCHEDULED_CATALOGUE_LANGUAGE,
         durationSeconds: FREE_CATALOGUE_DURATION_SECONDS,
         date,
       })
@@ -59,7 +60,7 @@ export default async function ForYouPage() {
     briefing?.audio_url ? [{
       id: briefing.id,
       title: briefing.title,
-      category: `${topic} · ${language}`,
+      category: `${topic} · ${SCHEDULED_CATALOGUE_LANGUAGE}`,
       duration: briefing.duration,
       audioUrl: getBriefingAudioUrl(briefing.id),
     }] : []
