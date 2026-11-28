@@ -41,6 +41,6 @@ export function isFreeCatalogueLanguage(
 
 export const PERSONALIZED_DURATIONS = ['5 min', '10 min', '30 min'] as const;
 
-export function getPersonalizedDuration(duration: string) {
+export function getPersonalizedDuration(duration: unknown) {
   return PERSONALIZED_DURATIONS.find((option) => option === duration) ?? FREE_CATALOGUE_DURATION;
 }

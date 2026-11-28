@@ -1,5 +1,4 @@
 import {
-  FREE_CATALOGUE_DURATION,
   getPersonalizedDuration,
   isFreeCatalogueLanguage,
   normalizeCatalogueTopics,
@@ -9,12 +8,14 @@ import { generateBriefingEvent } from '@/inngest/events';
 import { buildBriefingCacheIdentity, buildRegionalBriefingCacheKey } from '@/lib/briefings/cache-key';
 import { ensureBriefing } from '@/lib/briefings/ensure-briefing';
 import type { PaidEditionKind } from '@/lib/briefings/generation-progress';
+import { getSavedRegion } from '@/lib/region/region-preference';
 import type { Profile } from '@/types/database';
 
 type Preferences = Pick<Profile, 'id' | 'preferred_topics' | 'preferred_language' | 'preferred_duration'>;
 
-export function getPaidEdition(kind: PaidEditionKind, profile: Preferences, date: Date, region: string | null) {
+export function getPaidEdition(kind: PaidEditionKind, profile: Preferences, date: Date, metadata: Record<string, unknown>) {
   const regional = kind === 'regional';
+  const region = regional ? getSavedRegion(metadata) : null;
   const regionName = regional ? getIndiaRegionName(region) : null;
   if (regional && (!region || !regionName)) return null;
 
@@ -25,14 +26,14 @@ export function getPaidEdition(kind: PaidEditionKind, profile: Preferences, date
     topics,
     date,
     language: isFreeCatalogueLanguage(profile.preferred_language) ? profile.preferred_language : 'English',
-    duration: regional ? FREE_CATALOGUE_DURATION : getPersonalizedDuration(profile.preferred_duration),
+    duration: getPersonalizedDuration(regional ? metadata.preferred_regional_duration : profile.preferred_duration),
   });
 
   return {
     identity: {
       ...identity,
       cacheKey: region && regionName
-        ? buildRegionalBriefingCacheKey(date, profile.id, region, identity.language)
+        ? buildRegionalBriefingCacheKey(date, profile.id, region, identity.language, identity.durationMinutes)
         : `personalized:v1:${identity.briefingDate}:${profile.id}`,
     },
     title: regionName ? `${regionName} Regional News` : 'Your Daily Briefing',

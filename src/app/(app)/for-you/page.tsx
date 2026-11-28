@@ -9,17 +9,16 @@ import { PlaySelectedTopics } from '@/components/player/play-selected-topics';
 import { TopicCard } from '@/components/topics/topic-card';
 import {
   FREE_CATALOGUE_DURATION_SECONDS,
-  isFreeCatalogueLanguage,
   SCHEDULED_CATALOGUE_LANGUAGE,
   normalizeCatalogueTopics,
 } from '@/constants/catalogue';
 import { getIndiaRegionName, REGIONAL_NEWS_TOPIC } from '@/constants/regions';
 import { getUser } from '@/features/auth/get-user';
 import { getProfile } from '@/features/auth/get-profile';
-import { buildRegionalBriefingCacheKey, getIndiaDateKey } from '@/lib/briefings/cache-key';
+import { getIndiaDateKey } from '@/lib/briefings/cache-key';
 import { getGenerationProgress } from '@/lib/briefings/generation-progress';
 import { getDailyCatalogue } from '@/lib/briefings/get-daily-catalogue';
-import { getSavedRegion } from '@/lib/region/region-preference';
+import { getPaidEdition } from '@/lib/briefings/paid-edition';
 import { createClient } from '@/lib/supabase/server';
 
 const editionDate = new Intl.DateTimeFormat('en-IN', {
@@ -33,12 +32,11 @@ export default async function ForYouPage() {
   const profile = await getProfile();
   const date = new Date();
   const selectedTopics = normalizeCatalogueTopics(profile.preferred_topics);
-  const language = isFreeCatalogueLanguage(profile.preferred_language)
-    ? profile.preferred_language
-    : 'English';
   const isPaid = profile.plan === 'paid';
-  const region = isPaid ? getSavedRegion((await getUser()).user_metadata) : null;
-  const regionName = getIndiaRegionName(region);
+  const regionalEdition = isPaid
+    ? getPaidEdition('regional', profile, date, (await getUser()).user_metadata)
+    : null;
+  const regionName = getIndiaRegionName(regionalEdition?.region);
   const [catalogue, personalized, regional] = await Promise.all([
     selectedTopics.length
       ? getDailyCatalogue({
@@ -51,8 +49,8 @@ export default async function ForYouPage() {
     isPaid
       ? getPersonalizedEdition(profile.id, date)
       : undefined,
-    region
-      ? getRegionalEdition(profile.id, buildRegionalBriefingCacheKey(date, profile.id, region, language))
+    regionalEdition
+      ? getRegionalEdition(profile.id, regionalEdition.identity.cacheKey)
       : undefined,
   ]);
 
@@ -122,11 +120,11 @@ export default async function ForYouPage() {
                 <LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />
                 Regional News is included with Paid.
               </p>
-            ) : regionName ? (
+            ) : regionalEdition && regionName ? (
               <>
-                <p className="text-sm text-muted-foreground">News from {regionName}</p>
+                <p className="text-sm text-muted-foreground">News from {regionName} · {regionalEdition.identity.durationMinutes} min</p>
                 <GeneratePaidEdition
-                  key={`${getIndiaDateKey(date)}:${region}:${language}`}
+                  key={regionalEdition.identity.cacheKey}
                   kind="regional"
                   initial={regional ? getGenerationProgress(regional) : null}
                   canGenerate
@@ -135,8 +133,12 @@ export default async function ForYouPage() {
             ) : (
               <p className="text-sm text-muted-foreground">Choose a state or union territory to get regional news.</p>
             )}
-            {isPaid && <Link href="/account" className="text-sm text-premium hover:underline">{regionName ? 'Edit region' : 'Choose region'}</Link>}
           </div>
+        )}
+        {isPaid && (
+          <Link href="/account#preferred-region" className="inline-block text-sm text-premium hover:underline">
+            {regionName ? 'Edit regional preferences' : 'Choose region'}
+          </Link>
         )}
       </section>
 

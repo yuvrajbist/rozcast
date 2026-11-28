@@ -3,12 +3,10 @@ import { redirect } from 'next/navigation';
 import { AppContainer } from '@/components/layout/app-container';
 import { AccountDetailsForm } from '@/components/auth/account-details-form';
 import { DeleteAccountForm } from '@/components/auth/delete-account-form';
-import { RegionSelector } from '@/components/auth/region-selector';
-import { Button } from '@/components/ui/button';
+import { getPersonalizedDuration } from '@/constants/catalogue';
 import { createClient } from '@/lib/supabase/server';
 import { getProfile } from '@/features/auth/get-profile';
 import { resolveRegionPreference } from '@/lib/region/region-preference';
-import { saveRegion } from '@/features/onboarding/save-region';
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const supabase = await createClient();
@@ -17,6 +15,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const profile = await getProfile();
   const metadata = user.user_metadata;
   const preference = resolveRegionPreference(metadata, await headers(), process.env.VERCEL === '1');
+  const regionalDuration = getPersonalizedDuration(metadata.preferred_regional_duration);
   const { saved } = await searchParams;
   const accountDetails = {
     plan: profile.plan,
@@ -50,17 +49,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </section>
       <div className="space-y-6">
         <AccountDetailsForm
-          key={JSON.stringify(accountDetails)}
+          key={JSON.stringify([accountDetails, preference, regionalDuration])}
           profile={accountDetails}
+          regionPreference={preference}
+          regionalDuration={regionalDuration}
           saved={saved === 'details'}
         />
-        <section className="space-y-4 rounded-3xl border border-border bg-surface p-6">
-          {saved === '1' && <p role="status" className="text-sm text-primary">Region preference saved.</p>}
-          <form action={saveRegion} className="space-y-6">
-            <RegionSelector {...preference} />
-            <Button type="submit">Save region</Button>
-          </form>
-        </section>
       </div>
     </div>
     <DeleteAccountForm />

@@ -3,9 +3,8 @@ import { serverEnv } from '@/lib/env/server';
 import { deduplicateArticles } from '@/lib/news/deduplicate-articles';
 import { buildNewsQuery } from '@/lib/news/build-news-query';
 
-const ARTICLE_TARGET = 12;
+const DEFAULT_ARTICLE_TARGET = 12;
 const PAGE_SIZE = 10;
-const MAX_PAGES = 2;
 
 type GNewsResponse = {
   articles: {
@@ -24,22 +23,24 @@ type GNewsResponse = {
 };
 
 export async function fetchNews(
-  topics: string[]
+  topics: string[],
+  articleTarget = DEFAULT_ARTICLE_TARGET
 ) {
-  return searchNews(buildNewsQuery(topics));
+  return searchNews(buildNewsQuery(topics), articleTarget);
 }
 
-export async function fetchRegionalNews(region: string) {
+export async function fetchRegionalNews(region: string, articleTarget = DEFAULT_ARTICLE_TARGET) {
   const name = getIndiaRegionName(region);
   if (!name) throw new Error('Select a supported news region.');
 
-  return searchNews(`"${name}"`, 'in');
+  return searchNews(`"${name}"`, articleTarget, 'in');
 }
 
-async function searchNews(query: string, country?: string) {
+async function searchNews(query: string, articleTarget: number, country?: string) {
   let articles: GNewsResponse['articles'] = [];
+  const maxPages = Math.ceil(articleTarget / PAGE_SIZE);
 
-  for (let page = 1; page <= MAX_PAGES; page++) {
+  for (let page = 1; page <= maxPages; page++) {
     const url =
     `https://gnews.io/api/v4/search?q=${encodeURIComponent(
       query
@@ -76,10 +77,10 @@ async function searchNews(query: string, country?: string) {
       typeof article.source?.name === 'string'
     );
     articles = deduplicateArticles([...articles, ...validArticles]);
-    if (articles.length >= ARTICLE_TARGET || data.articles.length < PAGE_SIZE) break;
+    if (articles.length >= articleTarget || data.articles.length < PAGE_SIZE) break;
   }
 
-  return articles.slice(0, ARTICLE_TARGET).map(
+  return articles.slice(0, articleTarget).map(
     (article) => ({
       title: article.title,
 

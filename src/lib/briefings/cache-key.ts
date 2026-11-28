@@ -57,8 +57,9 @@ export function buildBriefingCacheIdentity({
   };
 }
 
-export function buildRegionalBriefingCacheKey(date: Date, userId: string, region: string, language: string) {
-  return `regional:v1:${getIndiaDateKey(date)}:${userId}:${region}:${language}`;
+export function buildRegionalBriefingCacheKey(date: Date, userId: string, region: string, language: string, durationMinutes: number) {
+  const base = `regional:v1:${getIndiaDateKey(date)}:${userId}:${region}:${language}`;
+  return durationMinutes === 5 ? base : `${base}:${durationMinutes}`;
 }
 
 export function buildBriefingAudioPath(cacheKey: string) {

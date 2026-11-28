@@ -1,7 +1,6 @@
 import { inngest } from '@/inngest/client';
 import { getGenerationProgress } from '@/lib/briefings/generation-progress';
 import { createPaidEditionEvent, getPaidEdition, preparePaidEdition } from '@/lib/briefings/paid-edition';
-import { getSavedRegion } from '@/lib/region/region-preference';
 import { createClient } from '@/lib/supabase/server';
 
 const headers = { 'Cache-Control': 'private, no-store' };
@@ -53,7 +52,7 @@ export async function POST(request: Request) {
   const session = await getPaidSession();
   if (session.response) return session.response;
   const { supabase, profile, user } = session;
-  const edition = getPaidEdition(kind, profile, new Date(), getSavedRegion(user.user_metadata));
+  const edition = getPaidEdition(kind, profile, new Date(), user.user_metadata);
   if (!edition) {
     return json({
       error: kind === 'regional' ? 'Choose a region in Account first.' : 'Choose briefing topics in Account first.',

@@ -160,9 +160,16 @@ export const generateBriefing =
             const feedback = personalizedDaily && existing.user_id
               ? await getTopicFeedback(existing.user_id, topics)
               : null;
+            const { durationSeconds } = event.data;
+            const personalized = personalizedDaily || Boolean(region);
+            const articleLimit = personalized && durationSeconds === 600 ? 24
+              : personalized && durationSeconds === 1800 ? 36
+              : Math.max(12, durationSeconds / 60);
             const byTopic = region
-              ? [await fetchRegionalNews(region)]
-              : await Promise.all(topics.map((topic) => fetchNews([topic])));
+              ? [await fetchRegionalNews(region, articleLimit)]
+              : await Promise.all(topics.map((topic) =>
+                  fetchNews([topic], personalizedDaily ? articleLimit : undefined)
+                ));
             const candidates = byTopic.flatMap((items, topicIndex) => {
               const topic = topics[topicIndex];
               const choice = feedback?.get(topic);
@@ -176,7 +183,7 @@ export const generateBriefing =
             // Give each topic a first slot, then fill the brief at the preferred rates.
             candidates.sort((a, b) => a.round - b.round || b.weight - a.weight);
             const uniqueArticles = deduplicateArticles(candidates.map(({ article }) => article))
-              .slice(0, Math.max(12, event.data.durationSeconds / 60));
+              .slice(0, articleLimit);
             if (uniqueArticles.length === 0) {
               throw new Error('No valid news articles available for this edition.');
             }

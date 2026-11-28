@@ -1,6 +1,8 @@
 'use client';
 
+import { PreferenceSelect } from '@/components/auth/preference-select';
 import { useActionState, useState } from 'react';
+import { RegionSelector } from '@/components/auth/region-selector';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,7 +20,12 @@ type Profile = Pick<Database['public']['Tables']['profiles']['Row'],
   'plan' | 'full_name' | 'gender' | 'preferred_language' | 'preferred_topics' | 'preferred_duration'
 >;
 
-export function AccountDetailsForm({ profile, saved }: { profile: Profile; saved: boolean }) {
+export function AccountDetailsForm({ profile, regionPreference, regionalDuration, saved }: {
+  profile: Profile;
+  regionPreference: { region: string; suggested: boolean };
+  regionalDuration: ReturnType<typeof getPersonalizedDuration>;
+  saved: boolean;
+}) {
   const [error, action, pending] = useActionState(updateAccountDetails, null);
   const [name, setName] = useState(profile.full_name ?? '');
   const [gender, setGender] = useState(profile.gender ?? '');
@@ -26,6 +33,7 @@ export function AccountDetailsForm({ profile, saved }: { profile: Profile; saved
     isFreeCatalogueLanguage(profile.preferred_language) ? profile.preferred_language : 'English',
   );
   const [topics, setTopics] = useState(() => normalizeCatalogueTopics(profile.preferred_topics));
+  const [regionLength, setRegionLength] = useState<string>(regionalDuration);
 
   return (
     <section className="space-y-4 rounded-3xl border border-border bg-surface p-6">
@@ -39,22 +47,22 @@ export function AccountDetailsForm({ profile, saved }: { profile: Profile; saved
           </label>
           <label className="block space-y-2 text-sm">
             <span>Gender</span>
-            <select name="gender" value={gender} onChange={(event) => setGender(event.target.value)}
-              className="block w-full rounded-md border border-border bg-background px-3 py-2">
+            <PreferenceSelect name="gender" value={gender} onChange={(event) => setGender(event.target.value)}
+              className="rounded-md border border-border bg-background py-2">
               <option value="">Not provided</option>
               <option value="male">Male</option>
               <option value="female">Female</option>
               <option value="other">Other</option>
               <option value="prefer_not_to_say">Prefer not to say</option>
-            </select>
+            </PreferenceSelect>
           </label>
           <label className="block space-y-2 text-sm">
             <span>Language</span>
-            <select name="language" value={language}
+            <PreferenceSelect name="language" value={language}
               onChange={(event) => setLanguage(event.target.value)}
-              className="block w-full rounded-md border border-border bg-background px-3 py-2">
+              className="rounded-md border border-border bg-background py-2">
               {FREE_CATALOGUE_LANGUAGES.map((option) => <option key={option}>{option}</option>)}
-            </select>
+            </PreferenceSelect>
           </label>
           <fieldset className="space-y-2">
             <legend className="text-sm">Topics <span className="text-muted-foreground">(choose at least one)</span></legend>
@@ -74,11 +82,22 @@ export function AccountDetailsForm({ profile, saved }: { profile: Profile; saved
           {profile.plan === 'paid' && (
             <label className="block space-y-2 rounded-xl border border-premium/30! bg-premium/5 p-3 text-sm">
               <span className="font-medium text-premium">Daily briefing length</span>
-              <select name="duration" defaultValue={getPersonalizedDuration(profile.preferred_duration)}
-                className="block w-full rounded-md border border-premium/30! bg-background px-3 py-2 focus-visible:outline-2 focus-visible:outline-premium">
+              <PreferenceSelect name="duration" defaultValue={getPersonalizedDuration(profile.preferred_duration)}
+                className="rounded-md border border-premium/30! bg-background py-2 focus-visible:outline-2 focus-visible:outline-premium">
                 {PERSONALIZED_DURATIONS.map((option) => <option key={option}>{option}</option>)}
-              </select>
-              <span className="block text-muted-foreground">Changes apply to the next scheduled briefing.</span>
+              </PreferenceSelect>
+              <span className="block text-muted-foreground">Changes apply the next time a daily briefing is generated.</span>
+            </label>
+          )}
+          <RegionSelector {...regionPreference} />
+          {profile.plan === 'paid' && (
+            <label className="block space-y-2 rounded-xl border border-premium/30! bg-premium/5 p-3 text-sm">
+              <span className="font-medium text-premium">Regional News length</span>
+              <PreferenceSelect name="regionalDuration" value={regionLength}
+                onChange={(event) => setRegionLength(event.target.value)}
+                className="rounded-md border border-premium/30! bg-background py-2 focus-visible:outline-2 focus-visible:outline-premium">
+                {PERSONALIZED_DURATIONS.map((option) => <option key={option}>{option}</option>)}
+              </PreferenceSelect>
             </label>
           )}
         </fieldset>
